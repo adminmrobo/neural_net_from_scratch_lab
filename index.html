@@ -264,7 +264,7 @@ footer td,footer th{border:1px solid var(--rule);padding:4px 8px;text-align:left
 <nav class="top" aria-label="이 페이지 목차"><div class="in">
   <div class="logo">신경망을 처음부터<small>1편</small></div>
   <div class="links">
-    <a href="#start">3줄 요약</a><a href="#cast">등장인물</a><a href="#anim">애니메이션</a><a href="#dash">대시보드</a>
+    <a href="#start">3줄 요약</a><a href="#problem">오늘의 문제</a><a href="#cast">등장인물</a><a href="#anim">애니메이션</a><a href="#dash">대시보드</a>
     <a href="#s1">① 곧은 선</a><a href="#s2">② 앞으로</a><a href="#s3">③ 거꾸로</a><a href="#s4">④ 고치기</a>
     <a href="#duel">대결</a><a href="#sum">정리</a><a href="#kg">지식 색인</a><a href="#export">꾸러미</a><a href="ep02_learning_rate.html">2편 →</a>
   </div>
@@ -275,7 +275,7 @@ footer td,footer th{border:1px solid var(--rule);padding:4px 8px;text-align:left
     <div class="kick">신경망을 처음부터 · 1편</div>
     <h1>코드 15줄로 만드는 첫 신경망</h1>
     <p class="q">곧은 선 하나로는 못 가르는 점 4개를, 15줄짜리 신경망은 어떻게 가를까?</p>
-    <p class="lead">두 입력이 서로 다를 때만 정답이 1인 점 4개(<span class="jt" data-g="XOR">XOR</span>)를 문제로 놓고, 숫자 계산 도구로 쓴 15줄짜리 신경망이 엉터리 출발점에서 정답까지 가는 과정을 줄마다 애니메이션으로 봅니다. 대시보드에서는 같은 계산을 직접 돌려 볼 수 있어요.</p>
+    <p class="lead">두 입력이 서로 다를 때만 정답이 1인 점 4개(<span class="jt" data-g="XOR">XOR</span>)를 문제로 놓고, 숫자 계산 도구로 쓴 15줄짜리 신경망이 엉터리 출발점에서 정답까지 가는 과정을 줄마다 애니메이션으로 봅니다. 대시보드에서는 같은 계산을 직접 돌려 볼 수 있어요. 점 4개가 어디서 왔는지는 아래 <a href="#problem">오늘의 문제</a>에서 먼저 풀어 드립니다.</p>
     <div class="kpis">
       <div class="kpi r"><b>0.75</b><span>(1,1)의 첫 예측 — 정답은 0<sup>1</sup></span></div>
       <div class="kpi g"><b>0.00</b><span>5000걸음 뒤 (1,1)의 예측<sup>1</sup></span></div>
@@ -310,6 +310,33 @@ footer td,footer th{border:1px solid var(--rule);padding:4px 8px;text-align:left
       <div><b>rng</b> — random number generator, 정해진 순서로 나오는 주사위</div>
       <div><b>d1, d2</b> — 각 층이 받은 "틀린 만큼"의 몫</div>
     </div></div></details>
+  </div>
+</div></section>
+
+<section id="problem"><div class="wrap">
+  <h2>먼저, 오늘의 문제 — 점 4개는 어디서 왔나</h2>
+  <p class="lead">애니메이션과 대시보드에 나오는 점 4개는 아무렇게나 찍은 것이 아닙니다. 아주 작은 표 하나를 그림으로 옮긴 거예요. 아래 단추를 ①부터 차례로 눌러 보세요.</p>
+  <div class="say" data-who="doc"><img class="who" data-who="doc" data-mood="point" alt="" aria-hidden="true"><div><b class="name">박사</b><p>카페에서 "커피와 차 가운데 딱 하나만 마신 손님"을 골라내는 규칙을 컴퓨터에게 가르친다고 해 봅시다. 오늘의 문제는 이 질문 하나입니다.</p></div></div>
+  <div class="panel">
+    <div class="group" id="pbSteps" role="group" aria-label="문제 만들기 단계"></div>
+    <div class="dash">
+      <div class="box"><canvas id="pbCv" role="img" aria-label="표 4줄이 판 위의 점 4개로 옮겨진 그림"></canvas></div>
+      <div class="box">
+        <h3 id="pbTitle"></h3>
+        <p id="pbText" style="margin:4px 0 10px;font-size:15.5px"></p>
+        <div class="tw"><table class="tb" id="pbTab"></table></div>
+        <p class="fn" style="margin-top:6px">표의 줄에 마우스를 올리거나 눌러 보면, 그 줄이 판의 어느 점인지 표시됩니다.</p>
+      </div>
+    </div>
+  </div>
+  <div class="panel">
+    <div class="ptitle">비교 — 규칙을 바꾸면 점의 색이 어떻게 달라질까?</div>
+    <div class="group" id="pbRule"><span class="glabel">규칙</span></div>
+    <div class="dash">
+      <div class="box"><canvas id="pbCv2" role="img" aria-label="고른 규칙으로 칠한 점 4개와, 가능하면 둘을 가르는 곧은 선"></canvas></div>
+      <div class="box"><div class="insight" style="margin:0"><p class="a" id="pbSay"></p></div>
+        <p class="fn" style="margin-top:10px">"둘 다"(AND)와 "하나라도"(OR)는 곧은 선 하나로 가를 수 있어서, 뉴런 하나(퍼셉트론)로도 배울 수 있습니다. "딱 하나만"(XOR)은 파랑과 주황이 대각선으로 엇갈려 선 하나로는 안 됩니다. 1969년 민스키와 페퍼트가 이 한계를 짚었고, 숨은 층을 가진 신경망이 이를 풀었습니다. 그래서 신경망을 처음 만들 때 가장 먼저 시험하는 문제가 되었어요.</p></div>
+    </div>
   </div>
 </div></section>
 
@@ -752,11 +779,15 @@ $("#code").innerHTML=CODE.map((l,i)=>`<span class="ln" id="L${i+1}"><span class=
 const P0=BASE.snaps[0],p0=preds(P0).map(f2),pF=preds(NETF).map(f2);
 /* 장면: t=제목, code=켤 줄, L=[[대사, 표정키], ...] (표정키 앞 fly_/jup_/doc_ = 화자) */
 const P=[
- {t:"문제: 점 4개",code:[2,3],L:[
-  ["오늘 문제는 점 4개예요. 두 입력이 서로 다르면 파랑(정답 1), 같으면 주황(정답 0)이에요.","point"],
+ {t:"문제: 점 4개는 어디서 왔나",code:[2,3],L:[
+  ["오늘 문제부터 볼게요. 어떤 사람이 커피와 차 가운데 '딱 하나만' 마셨는지 맞히는 문제예요.","point"],
+  ["입력은 두 개예요. 커피를 마셨으면 1, 안 마셨으면 0. 차도 똑같이요. 그래서 경우는 딱 4가지뿐이에요.","neutral"],
+  ["이 표 한 줄을 판 위의 점 하나로 옮겨요. 가로 위치는 커피, 세로 위치는 차. 0과 1만 있으니 점이 네 모서리에 놓여요.","point"],
+  ["딱 하나만 마셨으면 파랑(정답 1), 둘 다 마셨거나 둘 다 안 마셨으면 주황(정답 0)으로 칠해요.","happy"],
+  ["어? 파랑끼리, 주황끼리 대각선으로 엇갈려 있네?","fly_surprise"],
   ["곧은 선 하나 그으면 끝나죠! 제가 해 볼게요.","jup_proud"],
-  ["선을 계속 돌려 봐. 어떻게 그어도 꼭 하나 이상은 틀려. 최고가 3/4야.","fly_point"],
-  ["그래서 선을 여러 개 긋고 다시 합치는 '숨은 층'이 필요합니다. 15줄로 만들어 봅시다.","doc_point"]]},
+  ["선을 계속 돌려 봐. 엇갈려 있어서 어떻게 그어도 꼭 하나는 틀려. 최고가 3/4야.","fly_point"],
+  ["바로 이 엇갈림 때문에 고른 문제입니다. 선 하나로는 안 되니, 선을 여러 개 긋고 합치는 '숨은 층'이 필요해요. 15줄로 만들어 봅시다.","doc_point"]]},
  {t:"준비: 데이터 두 줄",code:[1,2,3],L:[
   ["1번 줄은 숫자 표를 한꺼번에 계산하는 도구 NumPy를 불러와요. 줄여서 np라고 불러요.","neutral"],
   ["2번 줄 X는 점 4개의 위치, 3번 줄 y는 정답이에요. (0,1)과 (1,0)만 1이죠.","point"]]},
@@ -793,7 +824,7 @@ const P=[
   [`결과! ${pF.join(", ")} — 넷 다 맞혔어요!`,"jup_happy"],
   ["점 4개만 외운 거 아냐? 처음 보는 점에서도 그럴듯한지 대시보드에서 확인해 봐.","fly_point"],
   ["좋은 질문입니다. 아래 대시보드와 대결에서 직접 따져 봅시다.","doc_proud"]]}];
-const ALT=["점 4개: (0,0)·(1,1)은 주황, (0,1)·(1,0)은 파랑. 곧은 선이 돌아가며 맞힌 점 수를 센다.",
+const ALT=["커피(입력 1)와 차(입력 2) 두 입력을 0·1로 적은 표 4줄이, 가로=커피·세로=차인 판의 네 모서리 점으로 옮겨진다. 딱 하나만 마신 (0,1)·(1,0)은 파랑, 나머지는 주황으로 대각선끼리 엇갈리고, 곧은 선이 돌아가며 맞힌 점 수를 센다.",
  "입력 표 X와 정답 표 y가 점 4개와 하나씩 짝지어진다.",
  "입력 2개, 숨은 뉴런 8개, 출력 1개를 잇는 연결 24개가 무작위 숫자로 하나씩 그려진다.",
  "시그모이드 곡선 위를 점이 움직이며 점수와 확률을 보여 준다.",
@@ -807,12 +838,28 @@ const cv=$("#cv");let c,W,H;
 function sizeStage(){const dpr=devicePixelRatio||1;W=cv.parentElement.clientWidth;H=Math.max(280,Math.min(Math.round(W*.6),460));cv.width=W*dpr;cv.height=H*dpr;cv.style.height=H+"px"}
 /* 장면 그리기 */
 const S=[
- (si,f,T)=>{const s=Math.min(H-40,W*.5),x0=(W-s)/2,y0=24;mapFlat(c,x0,y0,s,null);if(si>=1&&si<=2){const ang=REDUCE?2.35:T*.55,off=Math.sin(T*.37)*.35;const nx=Math.cos(ang),ny=Math.sin(ang);
-    let ok=0;X.forEach((x,i)=>{const sc=nx*(x[0]-.5)+ny*(x[1]-.5)-off;const pr=sc>=0?1:0;if(pr===Y[i])ok++});const best=Math.max(ok,4-ok);
-    const L=2,cxp=x0+s/2,cyp=y0+s/2,sx=s/1.5;c.save();c.beginPath();c.rect(x0,y0,s,s);c.clip();c.strokeStyle=COL.ink;c.lineWidth=2.5;c.setLineDash([7,5]);
-    const px=cxp+nx*off*sx,py=cyp-ny*off*sx;c.beginPath();c.moveTo(px-ny*L*sx,py-nx*L*sx);c.lineTo(px+ny*L*sx,py+nx*L*sx);c.stroke();c.restore();
-    rr(c,x0+s+10,y0+10,Math.min(120,W-x0-s-16),52,10);c.fillStyle="#fff";c.fill();c.strokeStyle=COL.rule;c.stroke();txt(c,"맞힌 점",x0+s+20,y0+30,{s:11,col:COL.mute});txt(c,`${best} / 4`,x0+s+20,y0+52,{s:20,w:700,col:best===4?COL.g:COL.r,mono:1})}
-  if(si===3){txt(c,"선 하나 → 최고 3/4",W/2,H-8,{a:"center",s:13,w:700,col:COL.r})}},
+ (si,f,T)=>{const narrow=W<560,tx=narrow?8:W*.05,ty=40,rh=Math.min(narrow?30:34,(H-90)/5),cw=narrow?32:Math.min(84,W*.09),fs=narrow?14:16;
+   const nx0=tx+cw*3+50,s=narrow?Math.max(90,Math.min(H-70,W-nx0-50)):Math.min(H-60,W*.38),x0=narrow?nx0:W*.55,y0=26;
+   const P_=(u,v)=>[x0+(u+.25)/1.5*s,y0+s-(v+.25)/1.5*s];
+   if(si===0){const a=ease(f*2);[["입력 1 · 커피","마셨으면 1, 안 마셨으면 0",COL.r],["입력 2 · 차","마셨으면 1, 안 마셨으면 0",COL.r]].forEach((t,i)=>{const y=H*.28+i*H*.24;c.globalAlpha=a;rr(c,W*.1,y,W*.8,H*.18,14);c.fillStyle="#fff";c.fill();c.strokeStyle=t[2];c.lineWidth=2;c.stroke();txt(c,t[0],W*.1+20,y+H*.09+6,{s:18,w:700,col:t[2]});txt(c,t[1],W*.9-20,y+H*.09+6,{a:"right",s:15,w:600,col:COL.mute});c.globalAlpha=1});
+     txt(c,"질문: 커피와 차 가운데 '딱 하나만' 마셨나?",W/2,H*.18,{a:"center",s:16,w:700});return}
+   /* 표 */
+   const showRows=si===1?Math.ceil(ease(f*1.4)*4):4;txt(c,"커피",tx,ty,{s:12,w:700,col:COL.r});txt(c,"차",tx+cw,ty,{s:12,w:700,col:COL.r});if(si>=3)txt(c,"정답",tx+cw*2,ty,{s:12,w:700,col:COL.g});
+   for(let i=0;i<showRows;i++){const y=ty+14+i*rh;rr(c,tx-4,y,cw*(si>=3?3:2)+2,rh-6,8);c.fillStyle=si>=3?(Y[i]?"#e6eefb":"#fbeee2"):COL.panel;c.fill();
+     txt(c,String(X[i][0]),tx+10,y+rh/2+2,{s:fs,w:700,mono:1});txt(c,String(X[i][1]),tx+cw+10,y+rh/2+2,{s:fs,w:700,mono:1});if(si>=3)txt(c,String(Y[i]),tx+cw*2+10,y+rh/2+2,{s:fs,w:700,mono:1,col:Y[i]?COL.one:COL.zero})}
+   if(si===1){txt(c,"경우는 4가지뿐",tx,ty+14+4*rh+16,{s:13,w:700,col:COL.a});return}
+   /* 판 */
+   c.strokeStyle=COL.rule;c.lineWidth=1;c.strokeRect(x0,y0,s,s);const [ox,oy]=P_(0,0),[ex,ey]=P_(1,1);c.strokeStyle="rgba(22,33,43,.18)";c.setLineDash([4,4]);c.beginPath();c.moveTo(ox,y0);c.lineTo(ox,y0+s);c.moveTo(ex,y0);c.lineTo(ex,y0+s);c.moveTo(x0,oy);c.lineTo(x0+s,oy);c.moveTo(x0,ey);c.lineTo(x0+s,ey);c.stroke();c.setLineDash([]);
+   txt(c,"0",ox,y0+s+14,{a:"center",s:11,mono:1,col:COL.mute});txt(c,"1",ex,y0+s+14,{a:"center",s:11,mono:1,col:COL.mute});txt(c,"0",x0-6,oy+4,{a:"right",s:11,mono:1,col:COL.mute});txt(c,"1",x0-6,ey+4,{a:"right",s:11,mono:1,col:COL.mute});
+   txt(c,"커피 (입력 1) →",x0+s,y0+s+28,{a:"right",s:11.5,w:700,col:COL.r});txt(c,"↑ 차 (입력 2)",x0,y0-8,{s:11.5,w:700,col:COL.r});
+   X.forEach((x,i)=>{const [px,py]=P_(x[0],x[1]);let qx=px,qy=py;if(si===2){const t=ease(f*1.6-i*.18),sx=tx+cw,sy=ty+14+i*rh+rh/2-3;qx=sx+(px-sx)*t;qy=sy+(py-sy)*t}
+     const col=si>=3?(Y[i]?COL.one:COL.zero):"#8a96a6";c.beginPath();c.arc(qx,qy,10,0,7);c.fillStyle=col;c.fill();c.lineWidth=2;c.strokeStyle="#fff";c.stroke();
+     if(si>=2)txt(c,`(${x[0]},${x[1]})`,px+(x[0]?15:-15),py+4,{a:x[0]?"left":"right",s:11.5,mono:1,w:700})});
+   if(si===4){[[0,1,1,0,COL.one],[0,0,1,1,COL.zero]].forEach(([a,b,cc,d,col])=>{const [p1x,p1y]=P_(a,b),[p2x,p2y]=P_(cc,d),t=ease(f*1.5);c.strokeStyle=col;c.lineWidth=3;c.setLineDash([6,5]);c.beginPath();c.moveTo(p1x,p1y);c.lineTo(p1x+(p2x-p1x)*t,p1y+(p2y-p1y)*t);c.stroke();c.setLineDash([])});txt(c,"엇갈린 대각선",x0+s/2,y0+s/2-12,{a:"center",s:12,w:700,col:COL.m})}
+   if(si>=5&&si<=6){const ang=REDUCE?2.35:T*.55,off=Math.sin(T*.37)*.35,nx=Math.cos(ang),ny=Math.sin(ang);let ok=0;X.forEach((x,i)=>{if(((nx*(x[0]-.5)+ny*(x[1]-.5)-off)>=0?1:0)===Y[i])ok++});const best=Math.max(ok,4-ok);
+     const cxp=x0+s/2,cyp=y0+s/2,sx=s/1.5,px=cxp+nx*off*sx,py=cyp-ny*off*sx;c.save();c.beginPath();c.rect(x0,y0,s,s);c.clip();c.strokeStyle=COL.ink;c.lineWidth=2.5;c.setLineDash([7,5]);c.beginPath();c.moveTo(px-ny*2*sx,py-nx*2*sx);c.lineTo(px+ny*2*sx,py+nx*2*sx);c.stroke();c.restore();c.setLineDash([]);
+     const bx=narrow?tx:tx,by=narrow?ty+14+4*rh+6:ty+14+4*rh+14;rr(c,bx,by,Math.min(120,cw*3+30),50,10);c.fillStyle="#fff";c.fill();c.strokeStyle=COL.rule;c.stroke();txt(c,narrow?"맞힌 점":"선 하나로 맞힌 점",bx+10,by+18,{s:11,col:COL.mute});txt(c,`${best} / 4`,bx+10,by+40,{s:19,w:700,mono:1,col:best===4?COL.g:COL.r})}
+   if(si===7)txt(c,"곧은 선 하나 → 최고 3/4",x0+s/2,y0+s+44>H?y0-8:y0+s+44,{a:"center",s:13,w:700,col:COL.r})},
  (si,f,T)=>{const s=Math.min(H-50,W*.4),x0=W*.08,y0=26;mapFlat(c,x0,y0,s,null);const tx=x0+s+W*.08;txt(c,"X (입력)",tx,y0+8,{s:12,w:700,col:COL.r});txt(c,"y (정답)",tx+150,y0+8,{s:12,w:700,col:COL.g});
    X.forEach((x,i)=>{const yy=y0+34+i*((s-20)/4),on=si===0?ease(f*4-i):1;txt(c,`[${x[0]}, ${x[1]}]`,tx,yy+8,{s:17,mono:1,w:700,al:on});if(si>=1)txt(c,`[${Y[i]}]`,tx+150,yy+8,{s:17,mono:1,w:700,col:Y[i]?COL.one:COL.zero,al:ease(f*4-i)})})},
  (si,f,T)=>{const k=si===0?0:si===1?ease(f*1.3):1,k2=si>=2?ease(si===2?f*1.3:1):0;const net=cp(P0);
@@ -926,6 +973,42 @@ function drawDash(){const st=curStep(),net=curNet(),ps=preds(net),mid=fwd(net,.5
   const [k,s]=dashSay(st,ps,mid);const el=$("#dSay");el.className=k;el.textContent=s}
 let dVis=false;new IntersectionObserver(es=>{dVis=es[0].isIntersecting},{rootMargin:"80px"}).observe($("#dash"));
 
+
+/* ---------- 오늘의 문제: 표 → 점 → 색 → 선 ---------- */
+const PB=[["① 질문","커피와 차 가운데 '딱 하나만' 마셨나? 입력은 두 개입니다. 커피를 마셨으면 1, 안 마셨으면 0. 차도 마찬가지예요."],
+ ["② 표","입력 두 개가 각각 0 또는 1이니, 나올 수 있는 경우는 2 × 2 = 4가지뿐입니다. 이 4줄이 신경망이 배울 데이터 전부예요."],
+ ["③ 점 찍기","표 한 줄을 판 위의 점 하나로 옮깁니다. 가로 위치 = 커피(입력 1), 세로 위치 = 차(입력 2). 값이 0과 1뿐이라 점이 네 모서리에 놓입니다. 예: (0,1)은 '커피는 안 마시고 차만 마신 손님'."],
+ ["④ 색칠","정답을 색으로 칠합니다. 딱 하나만 마셨으면 정답 1 = 파랑, 둘 다 마셨거나 둘 다 안 마셨으면 정답 0 = 주황. 그러면 파랑 둘은 왼쪽 위·오른쪽 아래, 주황 둘은 왼쪽 아래·오른쪽 위 — 대각선끼리 엇갈립니다."],
+ ["⑤ 왜 이 문제","엇갈려 있어서 곧은 선 하나로는 파랑과 주황을 나눌 수 없습니다(최고 3/4). 선 하나로 안 되는 가장 작은 문제라서, '숨은 층이 왜 필요한가'를 보여 주는 첫 문제로 씁니다. 이 규칙의 이름이 XOR(배타적 논리합)입니다."]];
+let pbK=0,pbHi=-1;const PBN=["커피 X · 차 X","커피 X · 차 O","커피 O · 차 X","커피 O · 차 O"];
+PB.forEach((p,i)=>{const b=document.createElement("button");b.className="bt";b.textContent=p[0];b.setAttribute("aria-pressed",String(i===0));b.onclick=()=>{pbK=i;[...$("#pbSteps").children].forEach((x,j)=>x.setAttribute("aria-pressed",String(j===i)));drawPB()};$("#pbSteps").appendChild(b)});
+(()=>{const b=document.createElement("button");b.className="bt primary";b.textContent="다음 ▶";b.onclick=()=>{pbK=Math.min(PB.length-1,pbK+1);[...$("#pbSteps").children].forEach((x,j)=>x.getAttribute&&x.textContent!=="다음 ▶"&&x.setAttribute("aria-pressed",String(j===pbK)));drawPB()};$("#pbSteps").appendChild(b)})();
+function pbBoard(c,x0,y0,S,col,o={}){const P_=(u,v)=>[x0+(u+.25)/1.5*S,y0+S-(v+.25)/1.5*S];c.strokeStyle=COL.rule;c.lineWidth=1;c.strokeRect(x0,y0,S,S);
+  const [ox,oy]=P_(0,0),[ex,ey]=P_(1,1);c.strokeStyle="rgba(22,33,43,.18)";c.setLineDash([4,4]);c.beginPath();c.moveTo(ox,y0);c.lineTo(ox,y0+S);c.moveTo(ex,y0);c.lineTo(ex,y0+S);c.moveTo(x0,oy);c.lineTo(x0+S,oy);c.moveTo(x0,ey);c.lineTo(x0+S,ey);c.stroke();c.setLineDash([]);
+  txt(c,"0",ox,y0+S+14,{a:"center",s:11,mono:1,col:COL.mute});txt(c,"1",ex,y0+S+14,{a:"center",s:11,mono:1,col:COL.mute});txt(c,"0",x0-6,oy+4,{a:"right",s:11,mono:1,col:COL.mute});txt(c,"1",x0-6,ey+4,{a:"right",s:11,mono:1,col:COL.mute});
+  txt(c,"커피 (입력 1) →",x0+S,y0+S+30,{a:"right",s:12,w:700,col:COL.r});txt(c,"↑ 차 (입력 2)",x0,y0-8,{s:12,w:700,col:COL.r});
+  if(o.line)o.line(P_);
+  X.forEach((x,i)=>{const [px,py]=P_(x[0],x[1]);if(i===o.hi){c.beginPath();c.arc(px,py,19,0,7);c.strokeStyle=COL.a;c.lineWidth=3;c.stroke()}c.beginPath();c.arc(px,py,11,0,7);c.fillStyle=col(i);c.fill();c.lineWidth=2;c.strokeStyle="#fff";c.stroke();
+    txt(c,`(${x[0]},${x[1]})`,px+(x[0]?16:-16),py+5,{a:x[0]?"left":"right",s:12,mono:1,w:700})});return P_}
+function drawPB(){const k=pbK;$("#pbTitle").textContent=PB[k][0];$("#pbText").textContent=PB[k][1];
+  $("#pbTab").innerHTML=k===0?`<tr><th>입력</th><th>값</th></tr><tr><td>입력 1 · 커피</td><td class="mono">마셨으면 1, 안 마셨으면 0</td></tr><tr><td>입력 2 · 차</td><td class="mono">마셨으면 1, 안 마셨으면 0</td></tr>`:
+   `<tr><th>손님</th><th>커피</th><th>차</th>${k>=3?"<th>정답(딱 하나만?)</th>":""}${k>=2?"<th>판의 점</th>":""}</tr>`+X.map((x,i)=>`<tr data-i="${i}" tabindex="0" style="cursor:pointer${i===pbHi?";background:var(--amber-soft)":""}"><td>${PBN[i]}</td><td class="mono">${x[0]}</td><td class="mono">${x[1]}</td>${k>=3?`<td style="color:${Y[i]?"var(--one)":"var(--zero)"};font-weight:700">${Y[i]} (${Y[i]?"파랑":"주황"})</td>`:""}${k>=2?`<td class="mono">(${x[0]},${x[1]})</td>`:""}</tr>`).join("");
+  const g=fit($("#pbCv"),320),c=g.c;grid(c,g.W,g.H);
+  if(k===0){[["입력 1 · 커피","0 또는 1"],["입력 2 · 차","0 또는 1"]].forEach((t,i)=>{const y=60+i*110;rr(c,g.W*.1,y,g.W*.8,80,14);c.fillStyle="#fff";c.fill();c.strokeStyle=COL.r;c.lineWidth=2;c.stroke();txt(c,t[0],g.W*.1+18,y+48,{s:17,w:700,col:COL.r});txt(c,t[1],g.W*.9-18,y+48,{a:"right",s:16,w:700,mono:1,col:COL.mute})});return}
+  if(k===1){txt(c,"커피 × 차 = 2 × 2 = 4가지",g.W/2,40,{a:"center",s:16,w:700});X.forEach((x,i)=>{const y=70+i*56;rr(c,g.W*.2,y,g.W*.6,44,10);c.fillStyle=i===pbHi?"#fdf3e1":COL.panel;c.fill();txt(c,PBN[i],g.W*.2+16,y+28,{s:15,w:700});txt(c,`(${x[0]}, ${x[1]})`,g.W*.8-16,y+28,{a:"right",s:15,w:700,mono:1})});return}
+  const S=Math.min(g.H-60,g.W-80),x0=(g.W-S)/2+10;
+  pbBoard(c,x0,24,S,i=>k>=3?(Y[i]?COL.one:COL.zero):"#8a96a6",{hi:pbHi,line:k===4?P_=>{[[0,1,1,0,COL.one],[0,0,1,1,COL.zero]].forEach(([a,b,cc,d,col])=>{const [p1x,p1y]=P_(a,b),[p2x,p2y]=P_(cc,d);c.strokeStyle=col;c.lineWidth=3;c.setLineDash([6,5]);c.beginPath();c.moveTo(p1x,p1y);c.lineTo(p2x,p2y);c.stroke();c.setLineDash([])});txt(c,"대각선끼리 엇갈림",x0+S/2,24+S/2-14,{a:"center",s:12,w:700,col:COL.m})}:null})}
+$("#pbTab").addEventListener("mouseover",e=>{const r=e.target.closest("tr[data-i]");if(r&&+r.dataset.i!==pbHi){pbHi=+r.dataset.i;drawPB()}});
+$("#pbTab").addEventListener("click",e=>{const r=e.target.closest("tr[data-i]");if(r){pbHi=+r.dataset.i;drawPB()}});
+$("#pbTab").addEventListener("mouseleave",()=>{pbHi=-1;drawPB()});
+/* 규칙 비교 */
+const RULES={and:["둘 다 마셨나? (AND)",x=>x[0]&&x[1]?1:0,[1,1,-1.5]],or:["하나라도 마셨나? (OR)",x=>x[0]||x[1]?1:0,[1,1,-.5]],xor:["딱 하나만 마셨나? (XOR)",x=>x[0]!==x[1]?1:0,null]};let pbR="xor";
+btns("#pbRule",["and","or","xor"],"xor",v=>RULES[v][0],v=>{pbR=v;drawPB2()});
+function drawPB2(){const [name,rule,ln]=RULES[pbR],g=fit($("#pbCv2"),300),c=g.c;grid(c,g.W,g.H);const S=Math.min(g.H-60,g.W-80),x0=(g.W-S)/2+10;
+  pbBoard(c,x0,24,S,i=>rule(X[i])?COL.one:COL.zero,{line:P_=>{c.save();c.beginPath();c.rect(x0,24,S,S);c.clip();if(ln){const [a,b,cc]=ln;const pts=[[-.25,(-cc-a*-.25)/b],[1.25,(-cc-a*1.25)/b]].map(([u,v])=>P_(u,v));c.strokeStyle=COL.g;c.lineWidth=3;c.beginPath();c.moveTo(...pts[0]);c.lineTo(...pts[1]);c.stroke()}
+    else{const pts=[[-.25,.25+.25],[1.25,.25-1.25]].map(([u,v])=>P_(u,v+.5));c.strokeStyle=COL.r;c.lineWidth=3;c.setLineDash([7,5]);c.beginPath();c.moveTo(...pts[0]);c.lineTo(...pts[1]);c.stroke();c.setLineDash([])}c.restore()}});
+  const blue=X.filter((x,i)=>rule(x)).map(x=>`(${x})`).join("·");
+  $("#pbSay").className=ln?"g":"r";$("#pbSay").textContent=ln?`${name}: 파랑은 ${blue}. 초록 곧은 선 하나로 파랑과 주황이 깔끔하게 갈립니다(4/4). 뉴런 하나로도 배울 수 있는 규칙이에요.`:`${name}: 파랑은 (0,1)·(1,0), 주황은 (0,0)·(1,1). 대각선끼리 엇갈려서, 빨간 점선처럼 어떻게 그어도 한 점은 반대편에 남습니다(최고 3/4). 그래서 이 문제를 고릅니다.`}
 /* ---------- 단계 ① 곧은 선 ---------- */
 let best1=0;
 function drawL1(){const a=+$("#l1a").value*Math.PI/180,b=+$("#l1b").value/100;$("#l1av").textContent=$("#l1a").value+"°";$("#l1bv").textContent=sg(b);
@@ -999,7 +1082,7 @@ document.addEventListener("click",()=>tip.style.display="none");document.addEven
 addEventListener("scroll",()=>{const h=document.documentElement;$("#prog").style.width=(h.scrollTop/(h.scrollHeight-h.clientHeight)*100)+"%"},{passive:true});
 
 /* ---------- 루프 하나 ---------- */
-let duelShown=false;function drawAll(){sizeStage();drawCover();drawDash();drawL1();drawS2();drawS3();drawS4();drawDuel(duelShown)}
+let duelShown=false;function drawAll(){sizeStage();drawCover();drawPB();drawPB2();drawDash();drawL1();drawS2();drawS3();drawS4();drawDuel(duelShown)}
 let last=performance.now(),acc=0;
 function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;
   if(stageVis)drawStage(now);
