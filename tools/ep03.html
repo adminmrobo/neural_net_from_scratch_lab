@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>신경망을 처음부터 3편 — 층을 부품으로 쌓기 (Layer 클래스)</title>
+<meta name="claude:search" content="신경망의 층 하나를 부품(Layer 클래스)으로 만들어 원하는 만큼 쌓는 인공지능 입문 해설 페이지입니다. 코드 두 쪽이 차례로 켜지는 애니메이션과, 층 모양·시드·보폭을 골라 직접 학습시키는 층 쌓기 대시보드가 있습니다. 흰 배경에 픽셀아트 캐릭터가 대화하며 앞으로·뒤로 계산의 순서를 풀어 줍니다.">
+<meta name="description" content="1·2편의 신경망 코드를 층(Layer) 부품으로 나눠, sizes 한 줄만 바꿔 층을 쌓는 법을 봅니다. 부품이 앞으로 계산 때 무엇을 기억하고, 뒤로 계산 때 어떤 순서로 몫을 넘기고 자신을 고치는지 애니메이션과 대시보드로 확인합니다.">
+<meta name="ahnboat:skill" content="ai-lab-explainer-plain 1.6">
+<meta property="og:type" content="article">
+<meta property="og:title" content="신경망을 처음부터 3편 — 층을 부품으로 쌓기">
+<meta property="og:description" content="층을 하나 더 쌓으려면 코드를 몇 줄 고쳐야 할까? 답은 한 줄입니다.">
+<meta property="og:image" content="https://adminmrobo.github.io/neural_net_from_scratch_lab/images/cover_03.webp">
+<meta property="og:url" content="https://adminmrobo.github.io/neural_net_from_scratch_lab/ep03_layers.html">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+__CSS__
+pre.code{max-height:470px;overflow:auto}
+pre.code .pg{display:block;padding:2px 10px;font-size:11px;color:var(--muted);background:var(--panel2);border-top:1px solid var(--rule);border-bottom:1px solid var(--rule)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.chip{display:inline-flex;align-items:center;gap:4px;border:1.5px solid var(--rule);border-radius:10px;padding:4px 6px;background:#fff;font:700 15px ui-monospace,Menlo,monospace}
+.chip.io{color:var(--muted)}
+.chip.h{border-color:var(--stain)}
+.chip button{border:0;background:var(--panel);border-radius:6px;min-width:28px;min-height:28px;cursor:pointer;font:inherit;font-size:13px}
+.pairs{font:14px/1.9 ui-monospace,Menlo,monospace;margin-top:8px}
+.pairs span{display:inline-block;border:1px solid var(--rule);border-radius:8px;padding:0 8px;margin:2px 4px 2px 0;background:#fff}
+</style>
+__PXFIX__
+</head>
+<body>
+<div id="prog" aria-hidden="true"></div>
+<nav class="top" aria-label="이 페이지 목차"><div class="in">
+  <div class="logo">신경망을 처음부터<small>3편</small></div>
+  <div class="links">
+    <a href="ep02_learning_rate.html">← 2편</a><a href="#start">3줄 요약</a><a href="#anim">애니메이션</a><a href="#dash">대시보드</a>
+    <a href="#s1">① 왜 부품</a><a href="#s2">② 앞으로</a><a href="#s3">③ 뒤로</a><a href="#s4">④ 쌓기</a>
+    <a href="#duel">대결</a><a href="#sum">정리</a><a href="#kg">지식 색인</a><a href="#export">꾸러미</a>
+  </div>
+</div></nav>
+
+<header class="hero" id="top"><div class="wrap hero-grid">
+  <div class="hero-text">
+    <div class="kick">신경망을 처음부터 · 3편</div>
+    <h1>층을 부품으로, 한 줄로 쌓기</h1>
+    <p class="q">층을 하나 더 쌓으려면 코드를 몇 줄 고쳐야 할까?</p>
+    <p class="lead">1·2편 코드는 층마다 계산을 따로 적었습니다. 이번에는 층 하나를 스스로 앞으로·뒤로 계산하는 <span class="jt" data-g="Layer">부품(Layer)</span>으로 만들고, <code>sizes</code> 목록 한 줄만 바꿔 층을 쌓아 봅니다.</p>
+    <div class="kpis">
+      <div class="kpi g"><b>1줄</b><span>층 하나를 더 쌓을 때 바뀌는 코드</span></div>
+      <div class="kpi m"><b>33 → 105</b><span>연결·편향 개수 — [2,8,1] → [2,8,8,1]</span></div>
+      <div class="kpi a"><b>__F281__</b><span>[2,8,1] · 평균 오차 0.05 아래까지 걸음 (시드 0)<sup>1</sup></span></div>
+      <div class="kpi r"><b>__F2881__</b><span>[2,8,8,1] · 같은 기준 (시드 0)<sup>1</sup></span></div>
+    </div>
+    <p class="fn"><sup>1</sup> <code>tools/experiment3.py</code>를 시드 0, 보폭 1로 실행한 값. 점 4개와 정답은 <b>설명용 예시 데이터</b>입니다.</p>
+    <div class="series"><a href="index.html">1편 XOR 처음부터</a><a href="ep02_learning_rate.html">2편 학습률</a><span class="on">3편 층 쌓기</span><span class="soon">4편 소프트맥스</span><span class="soon">5편 깊이</span></div>
+  </div>
+  <div>
+    <div class="cover" data-img="cover_03"><canvas id="coverCv" role="img" aria-label="대체 표지: 숨은 층 두 개로 접힌 판과 캐릭터 네 명의 얼굴"></canvas><span class="tag">대체 표지 — 픽셀아트 표지 준비 중</span></div>
+    <div class="say" data-who="doc" style="margin-top:14px"><img class="who" data-who="doc" data-mood="point" alt="" aria-hidden="true"><div><b class="name">박사</b><p>같은 일을 하는 코드는 한 번만 쓰고 여러 번 꺼내 쓰는 게 좋습니다. 오늘은 층을 그런 부품으로 만들어요.</p></div></div>
+  </div>
+</div></header>
+
+<section id="start"><div class="wrap">
+  <div class="three">
+    <h2 style="font-size:22px;margin:0">처음 오신 분께 — 이 페이지를 3줄로</h2>
+    <ol>
+      <li><b>무엇을:</b> 층 하나를 "앞으로 계산·뒤로 계산을 스스로 하는 부품"으로 만들고, 부품을 줄 세워 신경망을 조립합니다.</li>
+      <li><b>왜 중요한가:</b> 실제로 쓰는 딥러닝 도구(PyTorch 등)도 이 부품 방식으로 만들어져 있습니다. 층 수십 개짜리 모델도 같은 원리예요.</li>
+      <li><b>업무에서는:</b> "층을 더 쌓으면 더 좋아지나요?"라는 질문에 "모양을 바꾸는 건 쉽지만, 좋아지는지는 재 봐야 한다"고 답할 수 있습니다.</li>
+    </ol>
+    <p class="ok" style="margin:6px 0 0">코드·수식을 몰라도 됩니다. 코드에 나오는 class, def, self는 아래 풀이에서 한 줄씩 짚어 드려요.</p>
+    <details><summary>나오는 영어 약어·이름 풀이 (펼치기)</summary><div class="in"><div class="abbr">
+      <div><b>class Layer</b> — "층"이라는 부품의 설계도</div>
+      <div><b>def</b> — 부품이 할 수 있는 일(함수)을 정의하기</div>
+      <div><b>self</b> — "이 부품 자신". self.W는 이 층의 연결 표</div>
+      <div><b>__init__</b> — 부품을 처음 만들 때 한 번 하는 준비</div>
+      <div><b>forward / backward</b> — 앞으로 계산 / 뒤로 계산</div>
+      <div><b>sizes</b> — 층마다 뉴런 수를 적은 목록. [2, 8, 1]</div>
+      <div><b>zip</b> — 두 목록을 지퍼처럼 짝지어 묶기</div>
+      <div><b>reversed</b> — 목록을 거꾸로 돌기</div>
+    </div></div></details>
+  </div>
+</div></section>
+
+__CAST__
+
+<section id="map"><div class="wrap">
+  <h2>큰 그림 — 같은 계산, 다른 정리</h2>
+  <p class="lead">계산 자체는 1편과 같습니다. 달라진 것은 <b>누가</b> 계산하느냐예요. 1·2편은 반복문 안에서 층마다 줄을 따로 썼고, 3편은 층 부품이 자기 몫을 스스로 계산합니다.</p>
+  <div class="flowmap" role="list">
+    <div class="n i" role="listitem"><b>X</b><small>점 4개</small></div><span class="ar">→</span>
+    <div class="n h" role="listitem"><b>Layer(2→8)</b><small>forward</small></div><span class="ar">→</span>
+    <div class="n h" role="listitem"><b>Layer(8→1)</b><small>forward</small></div><span class="ar">→</span>
+    <div class="n o" role="listitem"><b>p − y</b><small>틀린 만큼</small></div><span class="ar">→</span>
+    <div class="n b" role="listitem"><b>Layer(8→1)</b><small>backward 먼저</small></div><span class="ar">→</span>
+    <div class="n b" role="listitem"><b>Layer(2→8)</b><small>backward 나중</small></div>
+  </div>
+  <p class="fn" style="margin-top:10px">한 가지 바뀐 점: 3편 코드는 마지막 층도 tanh를 씁니다(1·2편은 시그모이드). 그래서 예측이 −1~1 사이로 나오지만, 0.5를 기준으로 읽는 법은 같아요. 앞 개념 → 이 페이지 → 다음: <a href="ep02_learning_rate.html">학습률(2편)</a> → <b>층 부품(이 페이지)</b> → 출력 여러 개·소프트맥스(4편, 예정)</p>
+</div></section>
+
+__ANIM__
+
+<section id="dash"><div class="wrap">
+  <h2>대시보드 — 층 쌓기 작업대</h2>
+  <p class="lead">층 모양을 고르고 ▶를 누르면 같은 부품 코드로 학습합니다. 위의 모양들은 NumPy와 같은 출발점(시드 0~2)이고, "직접 쌓기"는 숨은 층을 마음대로 더하고 빼는 대신 페이지 자체 난수로 출발합니다.</p>
+  <div class="panel">
+    <div class="group" id="gPre"><span class="glabel">모양 고르기</span></div>
+    <div class="group"><span class="glabel">직접 쌓기</span><div class="chips" id="chips"></div><button class="bt" id="addL">＋ 숨은 층</button><button class="bt" id="delL">－ 숨은 층</button></div>
+    <div class="group" id="gSeed3"><span class="glabel">출발점(시드)</span></div>
+    <div class="group" id="gLr3"><span class="glabel">보폭</span></div>
+    <div class="group"><span class="glabel">학습</span><button class="bt primary" id="dRun">▶ 학습 시작</button><button class="bt" id="dReset">처음으로</button><button class="bt" id="d3d" aria-pressed="false">입체로 보기</button></div>
+    <div class="range"><span class="glabel">걸음</span><input type="range" id="dSlider" min="0" max="2000" step="10" value="0" aria-label="걸음 수"><span class="val" id="dStepVal">0 / 2000</span></div>
+    <div class="kpis" style="margin-top:10px">
+      <div class="kpi a"><b id="kShape">[2, 8, 1]</b><span id="kSrc">sizes (NumPy 출발점)</span></div>
+      <div class="kpi m"><b id="kPar">33</b><span>연결·편향 개수</span></div>
+      <div class="kpi r"><b id="kErr">—</b><span>평균 오차 (0이면 완벽)</span></div>
+      <div class="kpi g"><b id="kOk">—</b><span>맞힌 점 (0.5 기준)</span></div>
+    </div>
+    <div class="dash">
+      <div class="box"><h3>신경망 그림 — 층 부품이 줄지어 선 모습</h3><canvas id="dNet" role="img" aria-label="입력부터 출력까지 층별 뉴런과 연결"></canvas>
+        <div class="legend"><span><i style="background:var(--one)"></i>플러스 연결 / 양수 값</span><span><i style="background:var(--zero)"></i>마이너스</span><span>뉴런 색 = 점 (1,1)을 넣었을 때 값</span></div></div>
+      <div style="display:grid;gap:14px">
+        <div class="box"><h3>결정 지도</h3><canvas id="dMap" role="img" aria-label="입력 평면 위의 예측을 색으로 보인 결정 지도"></canvas></div>
+        <div class="box"><h3>평균 오차 곡선</h3><canvas id="dLoss" role="img" aria-label="걸음에 따른 평균 오차"></canvas></div>
+      </div>
+    </div>
+    <div class="box" style="margin-top:14px"><h3>점 4개의 예측 (마지막 층 tanh라 −1~1)</h3><div class="tw"><table class="tb" id="dTable"></table></div></div>
+    <div class="insight" aria-live="polite"><p class="a" id="dSay"></p></div>
+  </div>
+  <div class="ai">
+    <h3>AI 판단 코너 — "층을 늘렸더니 좋아졌어요"라는 보고</h3>
+    <p>[2,8,8,1]을 시드 0으로 돌리면 [2,8,1]보다 조금 빨리 내려갑니다. 그런데 연결·편향이 33개에서 105개로 세 배 넘게 늘었어요. 시드 1로 바꾸면 같은 모양이 2000걸음 안에 0.05 아래로 가지 못합니다.</p>
+    <p>확인할 질문 두 가지: ① 출발점(시드)을 바꿔도 같은 결론인가? (한 번의 실행은 운일 수 있다) ② 늘어난 부품 값만큼 얻은 게 있나? (점 4개 문제에는 [2,4,1]의 17개로도 충분하다)</p>
+  </div>
+</div></section>
+
+<section id="s1"><div class="wrap lvl">
+  <div class="lvl-head"><div class="hex">①</div><div><h2 style="margin:0">왜 부품으로 만드나</h2><div class="tags"><span>방법: 부품화(클래스)</span><span class="d">일상: 레고 블록</span></div></div></div>
+  <div class="say" data-who="doc"><img class="who" data-who="doc" data-mood="neutral" alt="" aria-hidden="true"><div><b class="name">박사</b><p>보고서 양식을 매번 처음부터 그리지 않고 서식 하나를 복사해 쓰지요. 층도 같은 모양의 일을 되풀이하니, 서식처럼 한 번만 만들어 둡니다.</p></div></div>
+  <div class="twin">
+    <div class="whybox"><h3>왜 층을 부품으로 만드나</h3><ol>
+      <li><b>문제 상황:</b> 숨은 층을 하나 더 넣고 싶습니다.</li>
+      <li><b>앞 방법의 한계:</b> 2편 방식이면 h2, d3, W3, b3 같은 새 이름과 앞으로·뒤로·고치기 줄을 층마다 손으로 늘려야 합니다. 층이 10개면 실수하기 딱 좋아요.</li>
+      <li><b>해법:</b> 층 하나가 하는 일(앞으로·뒤로·고치기)을 <span class="jt" data-g="Layer">Layer</span> 설계도에 한 번만 적고, 필요한 만큼 찍어 냅니다.</li>
+    </ol><p class="easy"><b>쉽게 말하면</b> — 모양이 같은 레고 블록을 하나 설계해 두고, 원하는 만큼 끼워 쌓기.</p></div>
+    <div class="mathbox"><h3>수학 수식을 어려워하는 조수가 대신 물어봅니다</h3>
+      <div class="mini"><img data-who="asst" data-mood="surprise" alt="" aria-hidden="true"><p><b>하루:</b> 층을 하나 더 쌓으면 숫자(연결·편향)는 몇 개 늘어요?</p></div>
+      <p class="school"><b>학교 수학으로 보면</b> — 함수 f(x)를 한 번 정의하고 여러 번 쓰기, 그리고 곱셈 원리(가로 × 세로).</p>
+      <table class="ftable"><tr><td>층 하나 = n_in × n_out + n_out</td><td>연결 표 W(입력 수 × 출력 수) + 편향 b(출력 수)</td></tr><tr><td>전체 = 층마다 더하기</td><td>sizes의 이웃한 두 수마다 계산해 합한다</td></tr></table>
+      <div class="calc"><b>숫자로 한 번 해 보기</b>
+        <div>[2, 8, 1]: (2×8 + 8) + (8×1 + 1) = 24 + 9 = <b>33</b></div>
+        <div>[2, 8, 8, 1]: 24 + (8×8 + 8) + 9 = 24 + 72 + 9 = <b>105</b></div>
+        <div>[2, 4, 1]: (2×4 + 4) + (4×1 + 1) = 12 + 5 = <b>17</b></div></div>
+      <div class="mini"><img data-who="asst" data-mood="happy" alt="" aria-hidden="true"><p><b>하루:</b> 가운데에 8×8 층 하나가 끼니까 72개가 한꺼번에 늘었네요. 층은 한 줄로 늘지만 숫자는 곱으로 늘어요.</p></div>
+    </div>
+  </div>
+  <div class="pair"><div><span class="tag fly">일상으로 치면</span><p>레고 블록 하나의 설계도를 만들어 두면, 탑을 2층으로 쌓든 10층으로 쌓든 설계도는 그대로입니다.</p></div><div><span class="tag nn">신경망에서는</span><p>class Layer가 설계도, Layer(2, 8, rng)가 찍어 낸 블록 하나. sizes가 탑의 층 구성.</p></div></div>
+  <div class="say" data-who="robo"><img class="who" data-who="robo" data-mood="proud" alt="" aria-hidden="true"><div><b class="name">주판봇</b><p>층을 하나 더 쌓으면 숫자도 딱 하나 층만큼, 그러니까 9개쯤 늘겠죠!</p></div></div>
+  <div class="say" data-who="fly"><img class="who" data-who="fly" data-mood="point" alt="" aria-hidden="true"><div><b class="name">초파리 연구원</b><p>아래에서 숨은 층을 하나씩 더해 봐. 숫자가 얼마씩 느는지.</p></div></div>
+  <div class="panel"><div class="ptitle">실험 패널 — 층 구성과 숫자 개수 세기</div>
+    <div class="chips" id="c1chips"></div>
+    <div class="group" style="margin-top:8px"><button class="bt" id="c1add">＋ 숨은 층(8)</button><button class="bt" id="c1del">－ 숨은 층</button></div>
+    <div class="box"><div class="tw"><table class="tb" id="c1tab"></table></div></div>
+    <div class="insight"><p class="m" id="c1say"></p></div>
+  </div>
+  <div class="explain"><h3>풀이</h3><p>숨은 층을 하나 더하면 sizes에 숫자 하나가 끼고, 그 앞뒤로 연결 표가 하나 더 생깁니다. 8개짜리 층 사이에 8개짜리 층을 끼우면 8×8 = 64개 연결과 편향 8개가 한꺼번에 늘어요. 주판봇의 "9개쯤"은 틀렸습니다.</p>
+  <div class="lim"><b>이 단계의 한계</b> — 부품을 찍어 내는 법은 알았지만, 부품 안에서 무슨 일이 일어나는지는 아직 안 봤습니다 → ②</div></div>
+  <details><summary>교안의 파이썬 코드로 보면 (몰라도 됩니다)</summary><div class="in"><table class="ftable">
+    <tr><td>class Layer:</td><td>층 부품의 설계도 시작</td></tr>
+    <tr><td>def __init__(self, n_in, n_out, rng):</td><td>찍어 낼 때 입력 수·출력 수·주사위를 받음</td></tr>
+    <tr><td>self.W = rng.normal(size=(n_in, n_out))</td><td>이 층의 연결 표를 무작위로</td></tr>
+    <tr><td>self.b = np.zeros(n_out)</td><td>편향은 0에서 출발</td></tr></table></div></details>
+  <div class="quiz" data-quiz="q1"></div>
+</div></section>
+
+<section id="s2"><div class="wrap lvl">
+  <div class="lvl-head"><div class="hex">②</div><div><h2 style="margin:0">앞으로 — 받은 것을 적어 두고 넘기기</h2><div class="tags"><span>방법: forward</span><span class="d">일상: 영수증 챙기기</span></div></div></div>
+  <div class="say" data-who="doc"><img class="who" data-who="doc" data-mood="point" alt="" aria-hidden="true"><div><b class="name">박사</b><p>나중에 정산하려면 받은 영수증을 챙겨 둬야 하지요. 층도 앞으로 계산하면서, 뒤로 계산할 때 쓸 것을 적어 둡니다.</p></div></div>
+  <div class="twin">
+    <div class="whybox"><h3>왜 적어 두나</h3><ol>
+      <li><b>문제 상황:</b> 층마다 forward를 차례로 부르면 마지막 층에서 예측 p가 나옵니다.</li>
+      <li><b>앞 방법의 한계:</b> 2편은 h와 p가 반복문 안에 변수로 남아 있었지만, 부품 방식에서는 층이 끝나면 값이 사라질 수 있습니다.</li>
+      <li><b>해법:</b> 층이 자기에게 들어온 x와 내보낸 a를 self.x, self.a로 적어 둡니다. 뒤로 계산할 때 기울기(1 − a²)와 고칠 양(xᵀ·d)에 씁니다.</li>
+    </ol><p class="easy"><b>쉽게 말하면</b> — 물건을 넘겨줄 때, 무엇을 받아 무엇을 넘겼는지 영수증을 한 장 남겨 두기.</p></div>
+    <div class="mathbox"><h3>수학 수식을 어려워하는 조수가 대신 물어봅니다</h3>
+      <div class="mini"><img data-who="asst" data-mood="surprise" alt="" aria-hidden="true"><p><b>하루:</b> 1편이랑 같은 출발점인데, 왜 (1,1)의 첫 예측이 0.75가 아니라 0.79예요?</p></div>
+      <p class="school"><b>학교 수학으로 보면</b> — 합성함수 f₂(f₁(x)). 층 두 개를 지나면 함수 두 개를 차례로 적용한 것.</p>
+      <table class="ftable"><tr><td>a = tanh(x·W + b)</td><td>층마다 같은 식. 곱하고 더하고 −1~1로 누르기</td></tr><tr><td>p = 층2(층1(X))</td><td>층을 차례로 지난 결과가 예측</td></tr></table>
+      <div class="calc"><b>숫자로 한 번 해 보기</b> — [2, 8, 1], 시드 0, 점 (1,1)
+        <div>층 1: 1편과 같은 연결 → 숨은 뉴런 8개 값도 1편과 같음</div>
+        <div>층 2 점수 z = <b>1.0793</b> (1편과 같음)</div>
+        <div>1편 마지막: 시그모이드 → <b>0.7464</b> · 3편 마지막: tanh(1.0793) = <b>0.7929</b></div></div>
+      <div class="mini"><img data-who="asst" data-mood="happy" alt="" aria-hidden="true"><p><b>하루:</b> 출발점은 같고, 마지막에 누르는 함수만 달라서 숫자가 달라졌군요!</p></div>
+    </div>
+  </div>
+  <div class="pair"><div><span class="tag fly">일상으로 치면</span><p>릴레이 주자가 바통을 넘기면서, 받은 시각과 넘긴 시각을 기록지에 적어 두는 것.</p></div><div><span class="tag nn">신경망에서는</span><p>forward는 self.x(받은 것)와 self.a(넘긴 것)를 기억하고 a를 다음 층에 돌려줍니다.</p></div></div>
+  <div class="say" data-who="fly"><img class="who" data-who="fly" data-mood="point" alt="" aria-hidden="true"><div><b class="name">초파리 연구원</b><p>점을 골라서 층마다 어떤 값이 기억되는지 봐. 학습 전후도 비교하고.</p></div></div>
+  <div class="panel"><div class="ptitle">실험 패널 — [2, 8, 8, 1]에 점 하나 넣기 (시드 0)</div>
+    <div class="group" id="g2pt"><span class="glabel">점 고르기</span></div>
+    <div class="group" id="g2when"><span class="glabel">언제</span></div>
+    <div class="box"><canvas id="c2cv" role="img" aria-label="층마다 기억한 값 a를 색으로 보인 신경망 그림"></canvas></div>
+    <div class="insight"><p class="m" id="c2say"></p></div>
+  </div>
+  <div class="explain"><h3>풀이</h3><p>forward는 1편의 앞으로 계산과 같은 일을 층 단위로 합니다. 다른 점은 "적어 두기" 하나예요. 층이 몇 개든 앞에서부터 차례로 forward를 부르면 마지막 값이 예측입니다.</p>
+  <div class="lim"><b>이 단계의 한계</b> — 예측까지는 왔지만, 부품들이 틀린 몫을 어떻게 나눠 고치는지는 아직입니다 → ③</div></div>
+  <details><summary>교안의 파이썬 코드로 보면 (몰라도 됩니다)</summary><div class="in"><table class="ftable">
+    <tr><td>def forward(self, x):</td><td>앞으로 계산</td></tr>
+    <tr><td>self.x = x</td><td>받은 입력을 적어 둠</td></tr>
+    <tr><td>self.a = np.tanh(x @ self.W + self.b)</td><td>계산 결과도 적어 둠</td></tr>
+    <tr><td>return self.a</td><td>다음 층에 넘김</td></tr></table></div></details>
+  <div class="quiz" data-quiz="q2"></div>
+</div></section>
+
+<section id="s3"><div class="wrap lvl">
+  <div class="lvl-head"><div class="hex">③</div><div><h2 style="margin:0">뒤로 — 넘길 몫을 먼저, 고치기는 나중에</h2><div class="tags"><span>방법: backward</span><span class="d">일상: 정산 순서</span></div></div></div>
+  <div class="say" data-who="doc"><img class="who" data-who="doc" data-mood="point" alt="" aria-hidden="true"><div><b class="name">박사</b><p>회계 정산에서 장부를 먼저 고쳐 버리면, 앞 부서에 보낼 정산서가 고친 장부 기준으로 나가 어긋나지요. backward에도 그런 순서가 있습니다.</p></div></div>
+  <div class="twin">
+    <div class="whybox"><h3>왜 순서가 중요한가</h3><ol>
+      <li><b>문제 상황:</b> 뒤에서 몫 d가 들어옵니다. 이 층은 ① 자기 기울기를 곱하고 ② 앞 층에 몫을 넘기고 ③ 자기 W·b를 고쳐야 합니다.</li>
+      <li><b>함정:</b> ③을 ②보다 먼저 하면, 앞 층은 "이번 걸음의 계산에 실제로 쓰인 W"가 아니라 이미 고친 W 기준의 몫을 받습니다.</li>
+      <li><b>해법:</b> 코드 12번 줄처럼 back = d·Wᵀ를 <b>고치기 전에</b> 계산해 두고, 13·14번 줄에서 고친 뒤, 15번 줄에서 back을 넘깁니다.</li>
+    </ol><p class="easy"><b>쉽게 말하면</b> — 정산서는 장부를 고치기 전에 뽑아 보내고, 장부는 그다음에 고친다.</p></div>
+    <div class="mathbox"><h3>수학 수식을 어려워하는 조수가 대신 물어봅니다</h3>
+      <div class="mini"><img data-who="asst" data-mood="surprise" alt="" aria-hidden="true"><p><b>하루:</b> 1편의 d1, d2가 여기선 어디 갔어요?</p></div>
+      <p class="school"><b>학교 수학으로 보면</b> — 합성함수의 미분(연쇄 법칙). 바깥 함수부터 안쪽으로 기울기를 곱해 들어갑니다.</p>
+      <table class="ftable"><tr><td>d ← d × (1 − a²)</td><td>받은 몫에 이 층 tanh의 기울기를 곱함 (1편의 (1 − h²)와 같은 자리)</td></tr><tr><td>back = d · Wᵀ</td><td>앞 층에 넘길 몫. 고치기 전의 W로</td></tr><tr><td>W ← W − η × xᵀ · d</td><td>적어 둔 x로 자기 연결 고치기</td></tr></table>
+      <div class="calc"><b>숫자로 한 번 해 보기</b> — [2, 8, 1], 시드 0, 첫 걸음, 마지막 층
+        <div>점 (1,1): d = (0.7929 − 0) ÷ 4 = 0.1982 → × (1 − 0.7929²) = × 0.3713 → <b>0.0736</b></div>
+        <div>숨은 뉴런 6에 넘길 몫: 0.0736 × 1.3665 = <b>0.1006</b> (고치기 전 연결)</div>
+        <div>뉴런 4 → 출력 연결: 네 점의 기울기 합 −0.0029 → 1.0425 + 0.0029 = <b>1.0454</b></div></div>
+      <div class="mini"><img data-who="asst" data-mood="happy" alt="" aria-hidden="true"><p><b>하루:</b> 1편의 d2·d1이 층마다 들어오는 d 하나로 정리됐네요. 층이 몇 개든 같은 세 줄이에요.</p></div>
+    </div>
+  </div>
+  <div class="pair"><div><span class="tag fly">일상으로 치면</span><p>정산서(앞 부서에 넘길 몫)는 장부를 고치기 전에 뽑고, 장부(자기 W)는 그다음에 고친다.</p></div><div><span class="tag nn">신경망에서는</span><p>back = d @ self.W.T → self.W -= … → return back. 순서를 바꾸면 계산이 어긋납니다.</p></div></div>
+  <div class="say" data-who="robo"><img class="who" data-who="robo" data-mood="sweat" alt="" aria-hidden="true"><div><b class="name">주판봇</b><p>어차피 다 같은 숫자인데, 순서가 뭐가 중요해요? 결과는 똑같겠죠.</p></div></div>
+  <div class="say" data-who="fly"><img class="who" data-who="fly" data-mood="point" alt="" aria-hidden="true"><div><b class="name">초파리 연구원</b><p>그럼 순서를 바꾼 코드로 같이 돌려 보자. 곡선 두 개를 비교해.</p></div></div>
+  <div class="panel"><div class="ptitle">실험 패널 — 올바른 순서 vs 고치기 먼저 (2000걸음, 보폭 1)</div>
+    <div class="group" id="g3shape"><span class="glabel">모양 · 시드</span></div>
+    <div class="box"><canvas id="c3cv" role="img" aria-label="올바른 순서와 순서를 바꾼 경우의 평균 오차 곡선"></canvas></div>
+    <div class="insight"><p class="r" id="c3say"></p></div>
+  </div>
+  <div class="explain"><h3>풀이</h3><p>올바른 순서에서는 각 층이 "이번 걸음에 실제로 쓰인 연결"을 기준으로 몫을 넘깁니다. 고치기를 먼저 하면 앞 층이 엉뚱한 몫을 받아, 오차가 0.3 근처를 맴돌며 잘 내려가지 않습니다.</p>
+  <div class="lim"><b>이 단계의 한계</b> — 부품 하나의 앞·뒤를 알았습니다. 이제 부품을 줄 세우고, 거꾸로 도는 법이 남았어요 → ④</div></div>
+  <details><summary>교안의 파이썬 코드로 보면 (몰라도 됩니다)</summary><div class="in"><table class="ftable">
+    <tr><td>def backward(self, d, lr):</td><td>뒤로 계산. 몫 d와 보폭 lr을 받음</td></tr>
+    <tr><td>d = d * (1 - self.a**2)</td><td>적어 둔 a로 기울기 곱하기</td></tr>
+    <tr><td>back = d @ self.W.T</td><td>앞 층 몫을 고치기 전에 계산</td></tr>
+    <tr><td>self.W -= lr * self.x.T @ d</td><td>적어 둔 x로 자기 연결 고치기</td></tr>
+    <tr><td>self.b -= lr * d.sum(0)</td><td>편향 고치기</td></tr>
+    <tr><td>return back</td><td>앞 층에 몫 넘기기</td></tr></table></div></details>
+  <div class="quiz" data-quiz="q3"></div>
+</div></section>
+
+<section id="s4"><div class="wrap lvl">
+  <div class="lvl-head"><div class="hex">④</div><div><h2 style="margin:0">쌓기 — 앞으로는 차례대로, 뒤로는 거꾸로</h2><div class="tags"><span>방법: sizes · zip · reversed</span><span class="d">일상: 양말과 신발</span></div></div></div>
+  <div class="say" data-who="doc"><img class="who" data-who="doc" data-mood="proud" alt="" aria-hidden="true"><div><b class="name">박사</b><p>양말을 신고 신발을 신으면, 벗을 때는 신발부터 벗지요. 층도 앞으로 간 순서의 거꾸로 돌아옵니다.</p></div></div>
+  <div class="twin">
+    <div class="whybox"><h3>왜 목록 하나로 조립하나</h3><ol>
+      <li><b>문제 상황:</b> 층 부품 여러 개를 알맞은 크기로 만들고 순서대로 이어야 합니다.</li>
+      <li><b>앞 방법의 한계:</b> Layer(2, 8), Layer(8, 8), Layer(8, 1)을 손으로 쓰면, 이웃한 층끼리 크기가 어긋나는 실수가 생깁니다.</li>
+      <li><b>해법:</b> sizes = [2, 8, 8, 1] 한 줄을 적고, zip으로 이웃한 두 수를 짝지어 (2,8)·(8,8)·(8,1) 층을 자동으로 만듭니다.</li>
+    </ol><p class="easy"><b>쉽게 말하면</b> — 층별 인원표 한 장만 쓰면, 부서 간 연결은 표를 보고 알아서 만들어진다.</p></div>
+    <div class="mathbox"><h3>수학 수식을 어려워하는 조수가 대신 물어봅니다</h3>
+      <div class="mini"><img data-who="asst" data-mood="surprise" alt="" aria-hidden="true"><p><b>하루:</b> 뒤로 갈 때 왜 꼭 거꾸로 돌아야 해요?</p></div>
+      <p class="school"><b>학교 수학으로 보면</b> — 합성함수와 역함수. (g∘f)⁻¹ = f⁻¹∘g⁻¹, 나중에 한 것을 먼저 되돌립니다.</p>
+      <table class="ftable"><tr><td>zip([2,8,8,1], [8,8,1])</td><td>(2,8), (8,8), (8,1) — 이웃한 두 수 짝</td></tr><tr><td>p = 층3(층2(층1(X)))</td><td>앞으로: 층1 → 층2 → 층3</td></tr><tr><td>reversed(net)</td><td>뒤로: 층3 → 층2 → 층1. 앞 층이 받을 몫은 뒤 층이 만들어 주니까</td></tr></table>
+      <div class="calc"><b>숫자로 한 번 해 보기</b> — sizes = [2, 8, 8, 1]
+        <div>짝: (2,8) · (8,8) · (8,1) → 층 3개</div>
+        <div>숫자 개수: 24 + 72 + 9 = <b>105</b></div>
+        <div>뒤로 순서: (8,1) 층이 받은 d로 back을 만들어 (8,8) 층에 → 그 back을 (2,8) 층에</div></div>
+      <div class="mini"><img data-who="asst" data-mood="happy" alt="" aria-hidden="true"><p><b>하루:</b> 층2는 층3이 넘겨준 몫이 있어야 계산할 수 있으니, 거꾸로밖에 못 가는군요.</p></div>
+    </div>
+  </div>
+  <div class="pair"><div><span class="tag fly">일상으로 치면</span><p>양말 → 신발로 신고, 신발 → 양말로 벗기. 나중에 한 일을 먼저 되돌린다.</p></div><div><span class="tag nn">신경망에서는</span><p>for layer in net: forward / for layer in reversed(net): backward. sizes 한 줄이 모양 전체.</p></div></div>
+  <div class="say" data-who="fly"><img class="who" data-who="fly" data-mood="point" alt="" aria-hidden="true"><div><b class="name">초파리 연구원</b><p>sizes를 바꿔 보면서 짝과 앞·뒤 순서가 어떻게 따라 바뀌는지 봐.</p></div></div>
+  <div class="panel"><div class="ptitle">실험 패널 — sizes 한 줄이 만드는 짝과 순서</div>
+    <div class="group" id="g4pre"><span class="glabel">sizes</span></div>
+    <div class="box"><div class="pairs" id="c4pairs"></div><canvas id="c4cv" role="img" aria-label="층 부품이 앞으로 갈 때와 뒤로 갈 때의 순서를 화살표로 보인 그림"></canvas></div>
+  </div>
+  <div class="explain"><h3>풀이</h3><p>sizes 한 줄이 층의 개수와 크기를 모두 정하고, zip이 이웃한 층의 크기를 자동으로 맞춥니다. 학습 반복문은 층이 몇 개든 그대로예요. 앞으로는 net을 차례로, 뒤로는 reversed(net)로 돕니다.</p>
+  <div class="lim"><b>이 단계의 한계</b> — 쌓기는 쉬워졌지만, 많이 쌓는다고 늘 좋아지지는 않습니다. 대결에서 확인해 봅시다 → 대결. 출력이 여러 개인 문제(세 무리 이상 나누기)는 4편에서.</div></div>
+  <details><summary>교안의 파이썬 코드로 보면 (몰라도 됩니다)</summary><div class="in"><table class="ftable">
+    <tr><td>sizes = [2, 8, 1]</td><td>층 구성. [2, 8, 8, 1]로 바꾸면 숨은 층 2개</td></tr>
+    <tr><td>pairs = zip(sizes, sizes[1:])</td><td>sizes[1:]는 두 번째 수부터의 목록 [8, 1]. 둘을 짝지어 (2,8), (8,1)</td></tr>
+    <tr><td>net = [Layer(a, b, rng) for a, b in pairs]</td><td>짝마다 층 부품 하나씩</td></tr>
+    <tr><td>for layer in reversed(net): d = layer.backward(d, 1)</td><td>거꾸로 돌며 몫을 넘김. 보폭 1</td></tr></table></div></details>
+  <div class="quiz" data-quiz="q4"></div>
+</div></section>
+
+<section id="duel"><div class="wrap">
+  <h2>대결 — 층을 하나 더 쌓으면 늘 더 빨리 배울까?</h2>
+  <p class="lead">[2, 8, 1]과 [2, 8, 8, 1]을 시드 0·1·2 세 출발점에서 각각 2000걸음씩 돌리고, 평균 오차가 0.05 아래로 처음 내려가는 걸음 수를 비교합니다.</p>
+  <div class="duel">
+    <div class="side2" style="--cc:var(--c-robo)"><img data-who="robo" data-mood="proud" alt="" aria-hidden="true" id="dRoboImg"><div class="claim">주판봇: "층이 많으니 세 출발점 모두 [2,8,8,1]이 더 빠르다!"</div><div class="score" id="dRobo">?</div><div class="fn">기준: 세 시드 모두 [2,8,8,1]이 더 빠르면 주판봇 승</div></div>
+    <div class="vs">VS</div>
+    <div class="side2" style="--cc:var(--c-fly)"><img data-who="fly" data-mood="think" alt="" aria-hidden="true" id="dFlyImg"><div class="claim">초파리: "출발점에 따라 다를걸. 한 번이라도 지면 '늘'은 아니야."</div><div class="score" id="dFly">?</div><div class="fn">기준: 한 시드라도 [2,8,1]이 같거나 빠르면 초파리 승</div></div>
+  </div>
+  <div style="margin-top:12px"><button class="bt primary" id="duelRun">세 출발점에서 경주</button></div>
+  <div class="dash" style="margin-top:12px"><div class="box"><canvas id="duelCv" role="img" aria-label="두 모양 × 세 시드의 평균 오차 곡선"></canvas></div>
+    <div class="box"><div class="tw"><table class="tb" id="duelTab"></table></div><div class="verdict" id="verdict"></div></div></div>
+</div></section>
+
+<section id="sum"><div class="wrap">
+  <h2>정리 — 부품 하나, 세 가지 일</h2>
+  <div class="tw"><table class="sumt">
+    <tr><th>무엇</th><th>코드</th><th>하는 일</th><th>1편에서는</th></tr>
+    <tr><td>__init__</td><td>W, b 만들기</td><td>이 층의 연결 표와 편향을 무작위·0으로</td><td>W1, b1, W2, b2를 따로</td></tr>
+    <tr><td>forward</td><td>x 적기 → a 계산·적기 → 넘기기</td><td>앞으로 계산</td><td>h = …, p = …</td></tr>
+    <tr><td>backward</td><td>기울기 곱 → back 먼저 → 고치기 → 넘기기</td><td>뒤로 계산 + 고치기</td><td>d2, d1, W2 −=, W1 −=</td></tr>
+    <tr><td>sizes · zip</td><td>[2, 8, 8, 1]</td><td>층 구성과 크기 맞추기</td><td>숨은 층 하나로 고정</td></tr>
+    <tr><td>reversed</td><td>뒤에서부터 backward</td><td>몫을 앞 층으로 전달</td><td>d2 → d1 순서로 손으로</td></tr>
+  </table></div>
+  <div class="pair" style="margin-top:16px">
+    <div><span class="tag fly">비유의 한계</span><p>"레고 블록·영수증·정산서" 비유는 코드 구조를 보이기 위한 것입니다. 실제 도구(PyTorch 등)는 뒤로 계산을 자동으로 만들어 주지만, 원리는 이 페이지의 backward와 같습니다.</p></div>
+    <div><span class="tag nn">용어 대응</span><p>부품 = 클래스(class)·모듈 · 찍어 낸 블록 = 객체(인스턴스) · 적어 두기 = 캐시 · 거꾸로 돌기 = 역전파 순서 · sizes = 신경망 구조(아키텍처)</p></div>
+  </div>
+</div></section>
+
+<section id="outro"><div class="wrap">
+  <h2>마무리</h2>
+  <div class="outro">
+    <div class="say" data-who="robo"><img class="who" data-who="robo" data-mood="sweat" alt="" aria-hidden="true"><div><b class="name">주판봇</b><p>시드 하나에서 졌으니 "늘"은 아니었네요. 쌓기 쉬워졌다고 좋아지는 건 아니군요.</p></div></div>
+    <div class="say" data-who="fly"><img class="who" data-who="fly" data-mood="happy" alt="" aria-hidden="true"><div><b class="name">초파리 연구원</b><p>모양을 바꾸면 출발점 몇 개로 꼭 다시 재 보기. 그리고 backward 순서는 절대 바꾸지 말 것!</p></div></div>
+    <div class="say" data-who="asst"><img class="who" data-who="asst" data-mood="cheer" alt="" aria-hidden="true"><div><b class="name">조수 하루</b><p>정리: 층 부품은 앞으로 갈 때 적어 두고, 뒤로 올 때 넘길 몫부터 만들고 자기를 고쳐요. 쌓는 건 sizes 한 줄!</p></div></div>
+    <div class="say" data-who="doc"><img class="who" data-who="doc" data-mood="proud" alt="" aria-hidden="true"><div><b class="name">박사</b><p>이 부품 방식이 오늘날 딥러닝 도구의 뼈대입니다. 다음에는 출력을 여러 개로 늘려, 세 무리 이상을 가르는 소프트맥스를 봅니다.</p></div></div>
+  </div>
+</div></section>
+
+__KGSEC__
+
+<footer><div class="wrap">
+  <p><b>출처와 숫자</b></p>
+  <table><tr><th>항목</th><th>근거</th></tr>
+    <tr><td>Layer 코드 두 쪽·예측값·걸음 수·숫자 개수</td><td>이 저장소 <code>tools/experiment3.py</code> (NumPy, 시드 0~2, 보폭 1) 실행 결과. 대시보드는 같은 출발점에서 같은 식으로 브라우저에서 다시 계산("직접 쌓기"만 페이지 난수)</td></tr>
+    <tr><td>역전파</td><td>Rumelhart, Hinton &amp; Williams (1986), Nature 323, 533–536</td></tr>
+    <tr><td>깊은 신경망 학습의 어려움(포화·출발점)</td><td>Glorot &amp; Bengio (2010), Understanding the difficulty of training deep feedforward neural networks, AISTATS</td></tr>
+  </table>
+  <p><b>예시값·설명용 모형인 것:</b> 점 4개와 정답(XOR), "직접 쌓기"의 페이지 난수 출발점, 표지(대체 표지). 실제 업무 데이터가 아닙니다.</p>
+  <p>장면 구성 참고: 「Build a Neural Network」 짧은 해설 영상 3부(층 클래스)의 흐름을 참고해, 그림과 대사는 이 연구실 형식으로 새로 만들었습니다.</p>
+  <p>시리즈: <a href="index.html">1편 XOR 처음부터</a> · <a href="ep02_learning_rate.html">2편 학습률</a> · 3편 층 쌓기(이 페이지) · 4편 소프트맥스(예정) · 5편 깊이(예정)</p>
+  <p>그림: 캐릭터 팩 <a href="https://adminmrobo.github.io/fruitfly-lab-expressions/">fruitfly-lab-expressions</a></p>
+  <p>글 · 안상선 (<a href="https://adminmrobo.github.io/who_am_i/who_am_i.html">소개</a>) · (주)M-Robo 대표 · <a href="https://www.ahnboat.xyz/">AHNBOAT LAB</a> · <a href="https://creativecommons.org/licenses/by-nc/4.0/deed.ko">CC BY-NC 4.0</a></p>
+</div></footer>
+<div id="tip" role="tooltip"></div>
+
+__KGDATA__
+<script>
+{
+const D=__DATA__;
+const SP=__SPRITES__;
+__LIB__
+fillCast();
+/* ---------- 층 부품 신경망 (NumPy Layer 코드와 같은 식, 마지막 층도 tanh) ---------- */
+function mkL(Ws){return Ws.map(W=>({W:W.map(r=>r.slice()),b:new Array(W[0].length).fill(0)}))}
+function cpL(n){return n.map(l=>({W:l.W.map(r=>r.slice()),b:l.b.slice()}))}
+function layerFwd(l,x){const o=l.b.length,a=new Array(o);for(let j=0;j<o;j++){let z=l.b[j];for(let i=0;i<x.length;i++)z+=x[i]*l.W[i][j];a[j]=Math.tanh(z)}return a}
+function fwdL(n,x){let p=x;const acts=[x];for(const l of n){p=layerFwd(l,p);acts.push(p)}return{p:p[0],acts}}
+const fnL=n=>(u,v)=>fwdL(n,[u,v]).p;
+function stepL(n,lr,wrong){const xs=[],as=[];let P=X.map(r=>r.slice());for(const l of n){xs.push(P);P=P.map(x=>layerFwd(l,x));as.push(P)}
+  let d=P.map((p,i)=>[(p[0]-Y[i])/4]);
+  for(let k=n.length-1;k>=0;k--){const l=n[k],x=xs[k],a=as[k],ni=l.W.length,no=l.b.length;d=d.map((r,i)=>r.map((v,j)=>v*(1-a[i][j]*a[i][j])));
+    const mkBack=()=>d.map(r=>{const o=new Array(ni).fill(0);for(let i=0;i<ni;i++)for(let j=0;j<no;j++)o[i]+=r[j]*l.W[i][j];return o});
+    let back=wrong?null:mkBack();
+    for(let i=0;i<ni;i++)for(let j=0;j<no;j++){let g=0;for(let s=0;s<4;s++)g+=x[s][i]*d[s][j];l.W[i][j]-=lr*g}
+    for(let j=0;j<no;j++){let g=0;for(let s=0;s<4;s++)g+=d[s][j];l.b[j]-=lr*g}
+    if(wrong)back=mkBack();d=back}}
+const parOf=sz=>sz.slice(1).reduce((a,v,i)=>a+sz[i]*v+v,0);
+const key=sz=>sz.join("-");
+/* 페이지 난수 (직접 쌓기용): mulberry32 + 박스-뮬러 */
+function rngOf(seed){let a=(seed*2654435761+12345)>>>0;const u=()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296};return()=>{let x=0;while(x===0)x=u();return Math.sqrt(-2*Math.log(x))*Math.cos(2*Math.PI*u())}}
+function initOf(sz,seed){const k=key(sz)+"_"+seed;if(D.inits[k])return{Ws:D.inits[k],src:"numpy"};const r=rngOf(seed+1);return{Ws:sz.slice(1).map((o,i)=>Array.from({length:sz[i]},()=>Array.from({length:o},r))),src:"page"}}
+const HC={};
+function histL(sz,seed,lr=1,wrong=false){const k=key(sz)+"_"+seed+"_"+lr+(wrong?"_w":"");if(HC[k])return HC[k];const n=mkL(initOf(sz,seed).Ws),snaps=[cpL(n)],curve=[errOf(predsF(fnL(n)))];let first=curve[0]<.05?0:null;
+  for(let s=1;s<=2000;s++){stepL(n,lr,wrong);const e=errOf(predsF(fnL(n)));if(first==null&&e<.05)first=s;if(s%10===0){snaps.push(cpL(n));curve.push(e)}}return HC[k]={snaps,curve,first}}
+const Wof=n=>n.map(l=>l.W);
+const S281=histL([2,8,1],0),S2881=histL([2,8,8,1],0);
+
+/* ---------- 애니메이션 ---------- */
+const CODE=[["import numpy as np",""],["class Layer:","# 층 부품의 설계도"],["    def __init__(self, n_in, n_out, rng):",""],["        self.W = rng.normal(size=(n_in, n_out))",""],["        self.b = np.zeros(n_out)",""],
+ ["    def forward(self, x):",""],["        self.x = x","# 받은 것 적기"],["        self.a = np.tanh(x @ self.W + self.b)","# 계산하고 적기"],["        return self.a",""],
+ ["    def backward(self, d, lr):",""],["        d = d * (1 - self.a**2)","# 기울기 곱"],["        back = d @ self.W.T","# 넘길 몫 먼저"],["        self.W -= lr * self.x.T @ d","# 고치기"],["        self.b -= lr * d.sum(0)",""],["        return back",""],
+ ["X = np.array([[0, 0], [0, 1], [1, 0], [1, 1]])","# ── 둘째 쪽"],["y = np.array([[0], [1], [1], [0]])",""],["rng = np.random.default_rng(0)",""],["sizes = [2, 8, 1]","# 층 구성"],["pairs = zip(sizes, sizes[1:])",""],
+ ["net = [Layer(a, b, rng) for a, b in pairs]",""],["for step in range(2001):",""],["    p = X",""],["    for layer in net:",""],["        p = layer.forward(p)","# 차례대로"],["    if not step % 500: print(abs(p - y).mean())",""],
+ ["    d = (p - y) / len(X)",""],["    for layer in reversed(net):",""],["        d = layer.backward(d, 1)","# 거꾸로"]];
+function block(c,x,y,w,h,t,col,sub){rr(c,x,y,w,h,12);c.fillStyle="#fff";c.fill();c.lineWidth=2;c.strokeStyle=col;c.stroke();const fs=Math.max(9,Math.min(14,(w-12)/(t.length*.62)));txt(c,t,x+w/2,y+h/2+(sub?-2:5),{a:"center",s:fs,w:700,mono:1,col});if(sub)txt(c,sub,x+w/2,y+h/2+16,{a:"center",s:11,col:COL.mute})}
+function arrow(c,x1,y1,x2,y2,col){c.strokeStyle=col;c.fillStyle=col;c.lineWidth=2.5;c.beginPath();c.moveTo(x1,y1);c.lineTo(x2,y2);c.stroke();const a=Math.atan2(y2-y1,x2-x1);c.beginPath();c.moveTo(x2,y2);c.lineTo(x2-9*Math.cos(a-.4),y2-9*Math.sin(a-.4));c.lineTo(x2-9*Math.cos(a+.4),y2-9*Math.sin(a+.4));c.closePath();c.fill()}
+function stack(c,W,H,sz,mode,f,T){const n=sz.length-1,gap=Math.min(30,W/20),bw=Math.min(150,(W-40-100-(n+1)*gap)/n),tot=100+n*bw+(n+1)*gap,x0=(W-tot)/2,y=H/2-36,bh=72;
+  block(c,x0,y+14,50,44,"X",COL.r);for(let i=0;i<n;i++){const x=x0+50+gap+i*(bw+gap);block(c,x,y,bw,bh,`Layer(${sz[i]},${sz[i+1]})`,COL.m,["forward","",""][0]&&mode==="b"?"backward":mode==="f"?"forward":"");arrow(c,x-gap+4,y+bh/2,x-4,y+bh/2,COL.rule)}
+  const xe=x0+50+gap+n*(bw+gap);block(c,xe,y+14,50,44,"p",COL.g);arrow(c,xe-gap+4,y+bh/2,xe-4,y+bh/2,COL.rule);
+  const t=REDUCE?.5:(T*.5)%1;if(mode==="f"){const k=Math.floor(t*(n+1)),fx=x0+50+(xe-x0-50)*t;dot(c,fx,y+bh/2,7,COL.info)}if(mode==="b"){const fx=xe-(xe-x0-50)*t;dot(c,fx,y+bh/2+28,7,COL.r);txt(c,"몫 d",fx,y+bh/2+50,{a:"center",s:11,w:700,col:COL.r})}
+  return{x0,xe,y,bw,gap}}
+const P=[
+ {t:"2편 코드의 고민",code:[2],L:[["2편 코드는 층마다 h, p, d1, d2를 따로 썼어요. 층을 하나 더 쌓으면 줄이 줄줄이 늘어나요.","think"],["층이 10개면 W1부터 W10까지 다 손으로 쓸 거야?","fly_think"],["그래서 층 하나를 부품으로 만들고, 그 부품을 원하는 만큼 꺼내 씁니다.","doc_point"]]},
+ {t:"부품의 재료",code:[2,3,4,5],L:[["2번 줄 class Layer는 '층'이라는 부품의 설계도예요.","point"],["3번 줄: 부품을 만들 때 입력 수, 출력 수, 주사위를 받아요.","neutral"],["4·5번 줄: 부품마다 자기 연결 표 W와 편향 b를 가져요. 크기는 입력 수 × 출력 수.","point"]]},
+ {t:"앞으로: 적어 두고 넘기기",code:[6,7,8,9],L:[["7번 줄: 들어온 x를 적어 둬요. 나중에 고칠 때 필요하거든요.","wink"],["8번 줄: 1편과 같은 계산이에요. 곱하고 더하고 tanh로 눌러요. 결과 a도 적어 두고요.","point"],["9번 줄: a를 다음 층에 넘겨요.","happy"]]},
+ {t:"뒤로: 받고, 넘기고, 고치기",code:[10,11,12,13,14,15],L:[["11번 줄: 뒤에서 받은 몫 d에 이 층의 기울기 1 − a²를 곱해요.","point"],["12번 줄: 앞 층에 넘길 몫 back을 먼저 계산해요. 고치기 전의 W로요!","surprise"],["순서를 바꾸면? W를 먼저 고치고 나서 넘기면 안 돼?","fly_think"],["그러면 앞 층이 이번 계산과 다른 W 기준의 몫을 받아 어긋납니다. 아래 ③에서 직접 비교해 봅시다.","doc_point"],["13·14번 줄: 적어 둔 x로 자기 W와 b를 고치고, 15번 줄에서 back을 넘겨요.","point"]]},
+ {t:"부품 조립",code:[19,20,21],L:[["19번 줄 sizes = [2, 8, 1]: 층마다 뉴런 수를 적은 목록이에요.","point"],["20번 줄 zip이 이웃한 두 수를 짝지어 (2,8), (8,1)을 만들고, 21번 줄이 짝마다 Layer를 하나씩 찍어 내요.","happy"]]},
+ {t:"학습: 앞으로 차례대로",code:[22,23,24,25,26],L:[["23~25번 줄: p에 X를 넣고, 층을 차례대로 지나가요.","point"],["26번 줄: 500걸음마다 평균 오차를 찍어요.","neutral"],[`첫 예측 나왔습니다! ${D.p0.map(f2).join(", ")}! 어, 1편이랑 다르네요?`,"jup_sparkle"],["마지막 층도 tanh라서 그래. 1편은 마지막이 시그모이드였고.","fly_point"],["출발점은 1편과 같고, 마지막에 누르는 함수만 다릅니다. 0.5 기준으로 읽는 법은 같아요.","doc_neutral"]]},
+ {t:"학습: 뒤로 거꾸로",code:[27,28,29],L:[["27번 줄: 틀린 만큼 재고, 28·29번 줄에서 층을 거꾸로 돌며 backward를 불러요.","point"],["각 층은 받은 몫으로 자기를 고치고, 앞 층 몫을 돌려줘요. 1편의 역전파가 이 두 줄에 다 들어 있어요.","cheer"]]},
+ {t:"한 줄로 층 하나 더",code:[19],L:[["sizes를 [2, 8, 8, 1]로 바꾸면 끝! 숨은 층이 둘이 돼요.","cheer"],["층이 많으니 무조건 더 빨리 배우겠죠!","jup_proud"],["시드를 바꿔도 그런지 대결에서 확인해 봐.",'fly_point'],[`시드 0에서는 0.05 아래까지 [2,8,1]이 ${S281.first}걸음, [2,8,8,1]이 ${S2881.first}걸음이었습니다. 다른 출발점은 대결에서 봅시다.`,"doc_point"]]}];
+const ALT=["반복되는 코드 줄이 층마다 늘어나는 모습과, 같은 블록 하나를 여러 번 쓰는 모습을 비교한다.","Layer 블록 안에 2×8 연결 표와 편향 8개가 들어 있다.","x가 Layer 블록으로 들어가 적히고, a가 계산되어 다음으로 나간다.","몫 d가 뒤에서 들어와 ① 기울기 곱 ② back 계산 ③ W 고치기 ④ back 넘기기 순서로 처리된다.","sizes 목록 [2, 8, 1]에서 짝 (2,8), (8,1)이 만들어지고 블록 두 개가 생긴다.","X가 블록을 차례로 지나 p가 되고, 첫 예측 막대가 나온다.","몫이 오른쪽 블록에서 왼쪽 블록으로 거꾸로 전달된다.","sizes에 8이 하나 더 끼어 블록이 세 개가 되고, 학습된 결정 지도가 나온다."];
+const S=[
+ (c,W,H,si,f,T)=>{const L=["h = tanh(X @ W1 + b1)","h2 = tanh(h @ W2 + b2)","p = sigmoid(h2 @ W3 + b3)","d3 = (p - y) / 4","d2 = d3 @ W3.T * (1 - h2**2)","d1 = d2 @ W2.T * (1 - h**2)","W3 -= …; W2 -= …; W1 -= …","b3 -= …; b2 -= …; b1 -= …"];const n=si===0?Math.ceil(ease(f)*8):8;
+   txt(c,"2편 방식으로 숨은 층 2개",20,24,{s:13,w:700,col:COL.r});L.slice(0,n).forEach((l,i)=>txt(c,l,20,50+i*Math.min(26,(H-70)/8),{s:12.5,mono:1}));
+   if(si>=2){const x=W*.62;txt(c,"부품 방식",x,24,{s:13,w:700,col:COL.g});for(let i=0;i<3;i++)block(c,x,40+i*Math.min(70,(H-60)/3),Math.min(170,W*.33),Math.min(56,(H-80)/3),"Layer",COL.m,"같은 설계도")}},
+ (c,W,H,si,f,T)=>{const x=W*.12,y=30,w=W*.76,h=H-60;rr(c,x,y,w,h,16);c.strokeStyle=COL.m;c.lineWidth=2.5;c.stroke();txt(c,"class Layer — 부품 하나 (예: 2 → 8)",x+16,y+26,{s:14,w:700,col:COL.m});
+   if(si>=1){const W1=D.inits["2-8-1_0"][0],cs=Math.min(34,(w*.6)/8),gx=x+20,gy=y+56;txt(c,"self.W (2 × 8)",gx,gy-8,{s:12,w:700,mono:1});W1.forEach((r,i)=>r.forEach((v,j)=>{c.fillStyle=v>=0?mix("#ffffff",COL.one,Math.min(1,Math.abs(v))):mix("#ffffff",COL.zero,Math.min(1,Math.abs(v)));c.fillRect(gx+j*cs,gy+i*cs,cs-2,cs-2);if(cs>28)txt(c,sg(v,1),gx+j*cs+cs/2-1,gy+i*cs+cs/2+4,{a:"center",s:9.5,mono:1})}));
+     if(si>=2){const by=gy+2*cs+34;txt(c,"self.b (8개, 처음엔 0)",gx,by-8,{s:12,w:700,mono:1});for(let j=0;j<8;j++){c.strokeStyle=COL.rule;c.strokeRect(gx+j*cs,by,cs-2,cs-2);txt(c,"0",gx+j*cs+cs/2-1,by+cs/2+4,{a:"center",s:11,mono:1,col:COL.mute})}}}},
+ (c,W,H,si,f,T)=>{const x=W*.28,y=H/2-70,w=W*.44,h=110;block(c,x,y,w,h,"Layer(2, 8)",COL.m,"tanh(x · W + b)");arrow(c,x-W*.18,y+h/2,x-6,y+h/2,COL.r);txt(c,"x",x-W*.2,y+h/2+5,{a:"right",s:16,w:700,mono:1,col:COL.r});
+   if(si>=0){rr(c,x,y+h+14,w/2-4,34,8);c.fillStyle=COL.panel;c.fill();txt(c,"self.x 적어 둠",x+w/4-2,y+h+36,{a:"center",s:Math.min(12,w/16),w:700,mono:1})}
+   if(si>=1){rr(c,x+w/2+4,y+h+14,w/2-4,34,8);c.fillStyle=COL.panel;c.fill();txt(c,"self.a 적어 둠",x+w*3/4+2,y+h+36,{a:"center",s:Math.min(12,w/16),w:700,mono:1})}
+   if(si>=2){arrow(c,x+w+6,y+h/2,x+w+W*.16,y+h/2,COL.g);txt(c,"a",x+w+W*.08,y+h/2-10,{a:"center",s:16,w:700,mono:1,col:COL.g});txt(c,"다음 층으로",x+w+W*.08,y+h/2+24,{a:"center",s:12,w:700,col:COL.g})}
+   const t=REDUCE?.4:(T*.6)%1;dot(c,x-W*.18+(W*.18+w+W*.16)*t,y+h/2,6,COL.info)},
+ (c,W,H,si,f,T)=>{const x=W*.08,y=26,w=W*.84,h=H-50;rr(c,x,y,w,h,16);c.strokeStyle=COL.m;c.lineWidth=2;c.stroke();txt(c,"backward(d) 안에서 일어나는 순서",x+16,y+24,{s:14,w:700,col:COL.m});
+   const steps=[["① d × (1 − a²)","받은 몫에 기울기 곱",COL.a],["② back = d · Wᵀ","넘길 몫 — 고치기 전 W로",COL.r],["③ W −= lr · xᵀ · d","적어 둔 x로 고치기",COL.info],["④ return back","앞 층에 넘기기",COL.g]];
+   const show=si===0?1:si<=3?2:4,bw=(w-50)/4;steps.forEach((s_,i)=>{const bx=x+14+i*(bw+8),by=y+50;c.globalAlpha=i<show?1:.18;block(c,bx,by,bw,70,s_[0],s_[2],"");txt(c,s_[1],bx+bw/2,by+92,{a:"center",s:Math.min(11.5,bw/(s_[1].length*.95)),col:COL.mute});c.globalAlpha=1});
+   if(si===2||si===3){txt(c,"③을 ② 앞에 두면?  →  앞 층이 이미 바뀐 W 기준의 몫을 받음 ✕",x+w/2,y+h-18,{a:"center",s:13,w:700,col:COL.r})}},
+ (c,W,H,si,f,T)=>{const sz=[2,8,1];const cx=W/2;txt(c,"sizes = [2, 8, 1]",cx,40,{a:"center",s:20,w:700,mono:1});if(si>=1||f>.5){txt(c,"zip → (2, 8)   (8, 1)",cx,76,{a:"center",s:16,w:700,mono:1,col:COL.m});const o=stack(c,W,H+50,sz,"",f,T)}},
+ (c,W,H,si,f,T)=>{const o=stack(c,W,H*.7,[2,8,1],"f",f,T);if(si>=2){const bx=W*.2,bw=W*.6,by=H*.68;txt(c,"첫 예측 p (마지막 층 tanh)",bx,by-6,{s:12,w:700,col:COL.info});D.p0.forEach((p,i)=>{const x=bx+i*(bw/4);txt(c,`(${X[i]})`,x,by+20,{s:12,mono:1,w:700});txt(c,f2(p),x,by+42,{s:16,mono:1,w:700,col:(p>.5?1:0)===Y[i]?COL.g:COL.r})})}},
+ (c,W,H,si,f,T)=>{stack(c,W,H,[2,8,1],"b",f,T);txt(c,"for layer in reversed(net):",W/2,40,{a:"center",s:15,w:700,mono:1,col:COL.r})},
+ (c,W,H,si,f,T)=>{const n=S2881.snaps[si>=1?200:Math.round(ease(f)*200)];const s=Math.min(H-70,W*.38);txt(c,"sizes = [2, 8, 8, 1]",20,28,{s:16,w:700,mono:1});drawNetL(c,20,46,W*.5,H-80,Wof(n),{label:true});mapFlat(c,W*.58,34,s,fnL(n),{N:28});txt(c,`걸음 ${si>=1?2000:Math.round(ease(f)*2000)}`,W*.58,26,{s:12,w:700,mono:1,col:COL.mute})}];
+const PL=makePlayer(P,S,ALT,CODE);
+(()=>{const pre=$("#code"),l16=$("#L16");if(l16)l16.insertAdjacentHTML("beforebegin",'<span class="pg">nn03_reel.py · 둘째 쪽</span>');pre.insertAdjacentHTML("afterbegin",'<span class="pg">nn03_reel.py · 첫째 쪽 (Layer 부품)</span>')})();
+
+/* ---------- 대시보드: 층 쌓기 작업대 ---------- */
+const PRE=[[2,8,1],[2,8,8,1],[2,2,1],[2,4,1],[2,16,1],[2,4,4,1],[2,8,8,8,1],[2,1,1]];
+let sz=[2,8,1],seed=0,lr=1,dK=0,dRun=false,d3=false,yaw=.72;
+btns("#gPre",PRE,PRE[0],v=>`[${v.join(", ")}]${key(v)==="2-8-1"||key(v)==="2-8-8-1"?" (영상)":""}`,v=>{sz=v.slice();rebuild()});
+btns("#gSeed3",[0,1,2],0,v=>"시드 "+v,v=>{seed=v;rebuild()});
+btns("#gLr3",[.1,.3,1,2],1,v=>v===1?"1 (영상)":String(v),v=>{lr=v;rebuild()});
+function chips(){$("#chips").innerHTML=sz.map((v,i)=>i===0||i===sz.length-1?`<span class="chip io">${v}</span>`:`<span class="chip h"><button data-i="${i}" data-d="-1" aria-label="${i}번 층 줄이기">−</button>${v}<button data-i="${i}" data-d="1" aria-label="${i}번 층 늘리기">＋</button></span>`).join('<span aria-hidden="true">→</span>')}
+$("#chips").onclick=e=>{const b=e.target.closest("button");if(!b)return;const i=+b.dataset.i;sz[i]=Math.max(1,Math.min(16,sz[i]+(+b.dataset.d)));clearPre();rebuild()};
+function clearPre(){$$("#gPre button").forEach(x=>x.setAttribute("aria-pressed",String(x.textContent.startsWith(`[${sz.join(", ")}]`))))}
+$("#addL").onclick=()=>{if(sz.length<6){sz.splice(sz.length-1,0,8);clearPre();rebuild()}};$("#delL").onclick=()=>{if(sz.length>3){sz.splice(sz.length-2,1);clearPre();rebuild()}};
+$("#dRun").onclick=()=>{if(dK>=200)dK=0;dRun=!dRun;$("#dRun").textContent=dRun?"❚❚ 멈춤":"▶ 학습 시작"};
+$("#dReset").onclick=()=>{dRun=false;$("#dRun").textContent="▶ 학습 시작";dK=0;drawDash()};
+$("#d3d").onclick=()=>{d3=!d3;$("#d3d").setAttribute("aria-pressed",String(d3));drawDash()};
+$("#dSlider").oninput=e=>{dRun=false;$("#dRun").textContent="▶ 학습 시작";dK=Math.round(+e.target.value/10);drawDash()};
+function rebuild(){dK=0;dRun=false;$("#dRun").textContent="▶ 학습 시작";chips();drawDash()}
+function drawDash(){const h=histL(sz,seed,lr),n=h.snaps[dK],fn=fnL(n),ps=predsF(fn),src=initOf(sz,seed).src;
+  $("#dSlider").value=dK*10;$("#dStepVal").textContent=`${dK*10} / 2000`;$("#kShape").textContent=`[${sz.join(", ")}]`;$("#kSrc").textContent=src==="numpy"?"sizes (NumPy와 같은 출발점)":"sizes (페이지 난수 출발점)";
+  $("#kPar").textContent=parOf(sz);$("#kErr").textContent=f3(errOf(ps));$("#kOk").textContent=okOf(ps)+" / 4";
+  let g=fit($("#dNet"),300);drawNetL(g.c,8,10,g.W-16,g.H-34,Wof(n),{acts:fwdL(n,[1,1]).acts,outP:false});
+  g=fit($("#dMap"),Math.min(300,Math.max(220,$("#dMap").parentElement.clientWidth*.62)));if(d3)map3(g.c,g.W/2,g.H*.5,Math.min(g.W*.42,g.H*.62),fn,yaw,{N:20});else{const s=Math.min(g.H-30,g.W-50);mapFlat(g.c,(g.W-s)/2,14,s,fn,{N:32})}
+  lossChart($("#dLoss"),[{curve:h.curve,col:COL.r,name:"",k:dK}],2000,{h:180});
+  $("#dTable").innerHTML=`<tr><th>점</th><th>정답</th><th>예측</th><th>판정</th></tr>`+ps.map((p,i)=>{const ok=(p>.5?1:0)===Y[i];return`<tr><td class="mono">(${X[i]})</td><td>${Y[i]}</td><td class="mono">${f3(p)}</td><td class="${ok?"okc":"ngc"}">${ok?"맞음":"틀림"}</td></tr>`}).join("");
+  const fin=errOf(predsF(fnL(h.snaps[200]))),okF=okOf(predsF(fnL(h.snaps[200])));let k="a",s;
+  if(dK===0)s=`[${sz.join(", ")}] · 연결·편향 ${parOf(sz)}개. ${src==="numpy"?"NumPy와 같은 출발점이에요.":"이 모양은 페이지 난수로 출발해요."} ▶를 눌러 보세요. — 하루`;
+  else if(dK<200)s=`${dK*10}걸음째, 평균 오차 ${f3(errOf(ps))}. — 하루`;
+  else if(okF<4){k="r";s=`2000걸음 뒤에도 ${okF}/4. ${sz.some((v,i)=>i>0&&i<sz.length-1&&v<=1)?"숨은 층에 뉴런이 1개뿐이면 판을 충분히 접지 못해.":"이 출발점·보폭에서는 갇혔어. 시드나 보폭을 바꿔 봐."} — 초파리`}
+  else if(h.first==null){k="a";s=`넷 다 맞혔지만 평균 오차가 0.05 아래로는 못 내려갔어요(${f3(fin)}). 확신이 약한 정답이에요. — 하루`}
+  else{k="g";s=`넷 다 맞혔고, ${h.first}걸음 만에 평균 오차 0.05 아래로 내려갔습니다. 숫자 ${parOf(sz)}개를 쓴 결과예요. — 박사`}
+  $("#dSay").className=k;$("#dSay").textContent=s}
+let dVis=false;new IntersectionObserver(es=>{dVis=es[0].isIntersecting},{rootMargin:"80px"}).observe($("#dash"));chips();
+
+/* ---------- ① 숫자 세기 ---------- */
+let c1=[2,8,1];
+function drawC1(){$("#c1chips").innerHTML=c1.map((v,i)=>`<span class="chip ${i===0||i===c1.length-1?"io":"h"}">${v}</span>`).join('<span aria-hidden="true">→</span>');
+  $("#c1tab").innerHTML=`<tr><th>층</th><th>연결 (입력 × 출력)</th><th>편향</th><th>합</th></tr>`+c1.slice(1).map((o,i)=>`<tr><td class="mono">Layer(${c1[i]}, ${o})</td><td class="mono">${c1[i]} × ${o} = ${c1[i]*o}</td><td class="mono">${o}</td><td class="mono">${c1[i]*o+o}</td></tr>`).join("")+`<tr><td><b>전체</b></td><td></td><td></td><td class="mono"><b>${parOf(c1)}</b></td></tr>`;
+  $("#c1say").textContent=c1.length===3?"숨은 층 하나: 33개. ＋를 눌러 8개짜리 숨은 층을 더해 보세요.":`숨은 층 ${c1.length-2}개: ${parOf(c1)}개. 층 하나를 더할 때마다 8 × 8 + 8 = 72개씩 늘어요.`}
+$("#c1add").onclick=()=>{if(c1.length<6){c1.splice(c1.length-1,0,8);drawC1()}};$("#c1del").onclick=()=>{if(c1.length>3){c1.splice(c1.length-2,1);drawC1()}};
+
+/* ---------- ② 점 하나 넣기 ---------- */
+let pt2=3,w2=0;btns("#g2pt",[0,1,2,3],3,v=>`(${X[v]})`,v=>{pt2=v;drawC2()});btns("#g2when",[0,1],0,v=>v?"2000걸음 뒤":"출발점",v=>{w2=v;drawC2()});
+function drawC2(){const n=S2881.snaps[w2?200:0],r=fwdL(n,X[pt2]),g=fit($("#c2cv"),280);drawNetL(g.c,8,12,g.W-16,g.H-36,Wof(n),{acts:r.acts,outP:false});
+  $("#c2say").textContent=`${w2?"2000걸음 뒤":"출발점"}, 점 (${X[pt2]}): 층 1이 적어 둔 a 8개 → 층 2가 적어 둔 a 8개 → 마지막 예측 ${f4(r.p)} (정답 ${Y[pt2]}, ${(r.p>.5?1:0)===Y[pt2]?"맞음":"틀림"}). 뉴런 색이 진할수록 ±1에 가까운 값이에요.`}
+
+/* ---------- ③ 순서 바꾸기 ---------- */
+const C3=[[[2,8,1],0],[[2,8,8,1],0],[[2,8,8,1],2]];let c3=C3[1];
+btns("#g3shape",C3,c3,v=>`[${v[0].join(",")}] 시드 ${v[1]}`,v=>{c3=v;drawC3()});
+function drawC3(){const ok=histL(c3[0],c3[1],1,false),bad=histL(c3[0],c3[1],1,true);lossChart($("#c3cv"),[{curve:ok.curve,col:COL.g,name:"올바른 순서 (back 먼저)"},{curve:bad.curve,col:COL.r,name:"고치기 먼저"}],2000,{h:230});
+  $("#c3say").textContent=`2000걸음 뒤 평균 오차: 올바른 순서 ${f3(ok.curve[200])}, 고치기 먼저 ${f3(bad.curve[200])}. 같은 숫자를 쓰는데도 순서 하나로 학습이 어긋납니다. 주판봇의 "결과는 똑같다"는 틀렸어요.`}
+
+/* ---------- ④ 짝과 순서 ---------- */
+const C4=[[2,8,1],[2,8,8,1],[2,4,4,1],[2,8,8,8,1]];let c4=C4[1];btns("#g4pre",C4,c4,v=>`[${v.join(", ")}]`,v=>{c4=v;drawC4()});
+function drawC4(){const pr=c4.slice(1).map((o,i)=>[c4[i],o]);$("#c4pairs").innerHTML=`zip(${JSON.stringify(c4)}, ${JSON.stringify(c4.slice(1))}) → `+pr.map(p=>`<span>(${p[0]}, ${p[1]})</span>`).join("")+` · 숫자 ${parOf(c4)}개`;
+  const g=fit($("#c4cv"),200),c=g.c,n=pr.length,bw=Math.min(120,(g.W-40)/n-20),gap=(g.W-n*bw)/(n+1);pr.forEach((p,i)=>{const x=gap+i*(bw+gap);block(c,x,70,bw,56,`(${p[0]},${p[1]})`,COL.m,"");txt(c,`${i+1}번째`,x+bw/2,62,{a:"center",s:11,w:700,col:COL.info});txt(c,`${n-i}번째`,x+bw/2,146,{a:"center",s:11,w:700,col:COL.r})});
+  arrow(c,gap,40,g.W-gap,40,COL.info);txt(c,"forward: 차례대로",gap,30,{s:12,w:700,col:COL.info});arrow(c,g.W-gap,170,gap,170,COL.r);txt(c,"backward: reversed",g.W-gap,190,{a:"right",s:12,w:700,col:COL.r})}
+
+/* ---------- 대결 ---------- */
+let duelDone=false;
+function drawDuel(){const ser=[];if(duelDone)[0,1,2].forEach(s=>{ser.push({curve:histL([2,8,1],s).curve,col:[COL.a,"#d99a4e","#7a4a12"][s],name:`[2,8,1] 시드 ${s}`});ser.push({curve:histL([2,8,8,1],s).curve,col:[COL.m,"#c48ad6","#5a1f70"][s],name:`[2,8,8,1] 시드 ${s}`})});
+  const g=lossChart($("#duelCv"),ser.length?ser:[{curve:S281.curve,col:COL.a,name:"[2,8,1] 시드 0"}],2000,{h:260});return g}
+$("#duelRun").onclick=()=>{duelDone=true;const rows=[0,1,2].map(s=>[s,histL([2,8,1],s).first,histL([2,8,8,1],s).first]);const deeperWins=rows.filter(r=>r[2]!=null&&(r[1]==null||r[2]<r[1])).length,robo=deeperWins===3;
+  $("#duelTab").innerHTML=`<tr><th>시드</th><th>[2,8,1]</th><th>[2,8,8,1]</th><th>더 빠른 쪽</th></tr>`+rows.map(r=>`<tr><td>${r[0]}</td><td class="mono">${r[1]??"못 감"}</td><td class="mono">${r[2]??"못 감"}</td><td>${r[2]!=null&&(r[1]==null||r[2]<r[1])?"[2,8,8,1]":"[2,8,1]"}</td></tr>`).join("");
+  $("#dRobo").textContent=`${deeperWins} / 3`;$("#dFly").textContent=`${3-deeperWins} / 3`;$("#dRoboImg").src=SP[robo?"jup_happy":"jup_sweat"];$("#dFlyImg").src=SP[robo?"fly_surprise":"fly_proud"];
+  const v=$("#verdict");v.classList.add("on");v.innerHTML=`<b>박사의 판정 — ${robo?"주판봇 승":"초파리 승"}</b><br>세 출발점 가운데 [2,8,8,1]이 더 빨랐던 것은 ${deeperWins}번입니다. ${robo?"":"한 출발점에서는 2000걸음 안에 0.05 아래로 가지 못했어요. "}층을 쌓아 숫자가 33개에서 105개로 늘면 할 수 있는 일은 많아지지만, <b>배우는 길은 출발점에 더 민감해질 수 있습니다.</b> 모양을 바꾸면 출발점 여러 개로 다시 재 보세요.`;drawDuel()};
+
+/* ---------- 퀴즈·용어 ---------- */
+initQuiz({q1:[{q:"[계산] sizes = [2, 4, 1]의 연결·편향 개수는?",o:["12","17","8"],a:1,hint:"층마다 입력 × 출력 + 출력",why:"(2×4 + 4) + (4×1 + 1) = 12 + 5 = 17입니다."},
+   {q:"층을 부품(Layer)으로 만드는 가장 큰 이유는?",o:["계산이 빨라져서","같은 일을 한 번만 적고 여러 번 쓰려고","정확도가 올라가서"],a:1,why:"계산은 1편과 같습니다. 층마다 반복되는 코드를 설계도 하나로 모아 실수를 줄이고 쌓기 쉽게 하려는 것입니다."}],
+ q2:[{q:"forward가 self.x와 self.a를 적어 두는 이유는?",o:["화면에 보여 주려고","뒤로 계산할 때 기울기와 고칠 양을 구하려고","다음 걸음에 그대로 쓰려고"],a:1,why:"backward에서 (1 − a²)에 a가, xᵀ·d에 x가 쓰입니다."},
+   {q:"3편에서 (1,1)의 첫 예측이 1편(0.75)과 달리 0.79인 이유는?",o:["출발점이 달라서","마지막 층이 시그모이드 대신 tanh라서","보폭이 달라서"],a:1,why:"연결 숫자는 1편과 같고 점수 z도 1.0793으로 같습니다. 마지막에 tanh(1.0793) = 0.7929로 눌렀기 때문입니다."}],
+ q3:[{q:"backward에서 back = d @ self.W.T를 W를 고치기 전에 계산하는 이유는?",o:["코드가 짧아져서","이번 걸음 계산에 실제로 쓰인 W 기준으로 몫을 넘기려고","순서는 상관없어서"],a:1,why:"③ 패널처럼 고치기를 먼저 하면 앞 층이 어긋난 몫을 받아 학습이 잘 되지 않습니다."},
+   {q:"[계산] d = 0.2, a = 0.5일 때 기울기를 곱한 d × (1 − a²)는?",o:["0.15","0.1","0.05"],a:0,hint:"0.5² = 0.25",why:"0.2 × (1 − 0.25) = 0.2 × 0.75 = 0.15입니다."}],
+ q4:[{q:"zip([2, 8, 8, 1], [8, 8, 1])이 만드는 짝은?",o:["(2,8), (8,8), (8,1)","(2,8), (8,1)","(2,8,8,1)"],a:0,why:"이웃한 두 수를 차례로 짝지어 층 3개를 만듭니다."},
+   {q:"backward를 reversed(net) 순서로 부르는 이유는?",o:["뒤 층이 만든 몫(back)이 있어야 앞 층이 계산할 수 있어서","빨라서","관례일 뿐"],a:0,why:"앞 층의 d는 뒤 층이 돌려준 back입니다. 양말·신발처럼 나중에 한 것부터 되돌립니다."}]});
+initGloss({"Layer":["Layer (층 부품)","연결 표 W·편향 b를 갖고 forward(앞으로)·backward(뒤로) 계산을 스스로 하는 코드 부품. 파이썬의 class로 만듭니다."]});
+
+/* ---------- 루프 ---------- */
+let last=performance.now(),acc=0;
+function drawAll(){PL.size();drawCover(fnL(S2881.snaps[200]),"[2, 8, 8, 1]");drawDash();drawC1();drawC2();drawC3();drawC4();drawDuel()}
+function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;PL.draw(now);
+  if(dVis&&dRun){acc+=dt;while(acc>.02){acc-=.02;dK=Math.min(200,dK+1);if(dK>=200){dRun=false;$("#dRun").textContent="▶ 학습 시작";break}}drawDash()}else if(dVis&&d3&&!REDUCE){yaw+=dt*.25;drawDash()}
+  requestAnimationFrame(loop)}
+let rt;addEventListener("resize",()=>{clearTimeout(rt);rt=setTimeout(drawAll,120)});
+drawAll();requestAnimationFrame(loop);
+window.__EP3={histL,D};
+}
+</script>
+<script src="kg/kgx.js"></script>
+</body>
+</html>

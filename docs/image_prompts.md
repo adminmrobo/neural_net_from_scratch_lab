@@ -17,3 +17,15 @@ A 16:9 detailed 16-bit RPG pixel art illustration, drawn natively at 1600px widt
 ```
 Same style and characters as the cover. The four characters stand around a small table where the folded blue-and-orange board now rests neatly. Haru cheers, Jupanbot looks slightly embarrassed, the fruit-fly researcher gives a satisfied nod, the Professor holds up a small glowing dial (hinting at "learning rate" for the next episode). Bright white lab, no text.
 ```
+
+## cover_02 — 2편 표지 (학습률)
+반영: `images/cover_02.webp`, `ep02_learning_rate.html`의 `.cover` 캔버스를 그림으로 교체.
+```
+A 16:9 detailed 16-bit RPG pixel art illustration, drawn natively at 1600px width or more with small, dense pixels (faces, hands and props finely detailed). Bright white laboratory. Three identical translucent folded boards float side by side on short pedestals, each with a different glowing dial in front: the left dial barely turned, the middle dial at a moderate setting, the right dial cranked all the way. The left board is still almost flat, the middle board is neatly folded into a saddle (two blue corners up, two orange corners down), the right board is jagged and frozen with one corner glowing red. Haru (pink twin-bun hair with a dark-blue streak, purple hoodie, white lab coat) points at the middle board happily; Jupanbot (small boxy robot with an abacus belly) is pushing the right dial too far and sweating; the fruit-fly researcher (white coat, big red compound eyes, coffee cup) squints at the right board; the Professor (black-and-white spiky hair, glasses, white coat, black tie) holds a clipboard comparing the three. No text, no numbers, no logos. Keep each character consistent with the attached reference images.
+```
+
+## cover_03 — 3편 표지 (층 쌓기)
+반영: `images/cover_03.webp`, `ep03_layers.html`의 `.cover` 캔버스를 그림으로 교체.
+```
+A 16:9 detailed 16-bit RPG pixel art illustration, drawn natively at 1600px width or more with small, dense pixels (faces, hands and props finely detailed). Bright white workshop-laboratory. On a long workbench, identical glowing translucent building blocks (each block shows a tiny grid of colored dots inside) are being snapped together in a row like toy bricks; a small conveyor belt in the back produces more identical blocks from a single blueprint sheet pinned on the wall (blueprint with abstract lines, no readable text). Haru (pink twin-bun hair with a dark-blue streak, purple hoodie, white lab coat) clicks a new block into the middle of the row with a cheerful face; Jupanbot (small boxy robot with an abacus belly) carries a tall stack of blocks proudly; the fruit-fly researcher (white coat, big red compound eyes, coffee cup) inspects the joint between two blocks with a magnifying glass; the Professor (black-and-white spiky hair, glasses, white coat, black tie) points at the blueprint. No text, no numbers, no logos. Keep each character consistent with the attached reference images.
+```
