@@ -34,7 +34,7 @@ __PXFIX__
 <nav class="top" aria-label="이 페이지 목차"><div class="in">
   <div class="logo">신경망을 처음부터<small>2편</small></div>
   <div class="links">
-    <a href="index.html">← 1편</a><a href="#start">3줄 요약</a><a href="#anim">애니메이션</a><a href="#dash">대시보드</a>
+    <a href="index.html">← 1편</a><a href="#start">3줄 요약</a><a href="#problem">오늘의 질문</a><a href="#anim">애니메이션</a><a href="#dash">대시보드</a>
     <a href="#s1">① 보폭이란</a><a href="#s2">② 너무 작으면</a><a href="#s3">③ 너무 크면</a><a href="#s4">④ 알맞게</a>
     <a href="#duel">대결</a><a href="#sum">정리</a><a href="#kg">지식 색인</a><a href="#export">꾸러미</a><a href="ep03_layers.html">3편 →</a>
   </div>
@@ -78,6 +78,19 @@ __PXFIX__
       <div><b>tanh</b> — 숨은 뉴런을 −1~1로 누르는 함수. ±1에 가까우면 "꽉 찼다"</div>
       <div><b>gradient</b> — 기울기. 오차가 늘어나는 방향과 크기</div>
     </div></div></details>
+  </div>
+</div></section>
+
+<section id="problem"><div class="wrap">
+  <h2>먼저, 오늘의 질문 — 1편에서 숨어 있던 숫자 하나</h2>
+  <p class="lead">1편을 안 보셨어도 괜찮습니다. 1편 마지막에 나온 숫자 세 개만 다시 보면 오늘의 질문이 나옵니다. 아래 단추를 ①부터 차례로 눌러 보세요.</p>
+  <div class="say" data-who="doc"><img class="who" data-who="doc" data-mood="point" alt="" aria-hidden="true"><div><b class="name">박사</b><p>1편의 신경망은 연결 숫자를 조금씩 고쳐 가며 점 4개를 맞혔습니다. 오늘은 "얼마나" 고쳤는지를 정하는 숫자 하나를 들여다봅니다.</p></div></div>
+  <div class="panel">
+    <div class="group" id="qSteps" role="group" aria-label="오늘의 질문 단계"></div>
+    <div class="dash">
+      <div class="box"><canvas id="qCv" role="img" aria-label="연결 숫자 하나가 곱하는 숫자에 따라 얼마나 움직이는지 보여 주는 수직선"></canvas></div>
+      <div class="box"><h3 id="qTitle"></h3><p id="qText" style="margin:4px 0 10px;font-size:15.5px"></p><div class="tw"><table class="tb" id="qTab"></table></div></div>
+    </div>
   </div>
 </div></section>
 
@@ -337,7 +350,7 @@ function bowl(c,W,H,x0,y0,w,h,R){const X_=v=>x0+(v+R)/(2*R)*w,Y_=e=>y0+h-Math.mi
 function laneMaps(c,W,H,k,labels){const s=Math.min((W-60)/3,H-70);[H005,H1,H20].forEach((hh,i)=>{const x0=20+i*(s+10)+(W-40-3*s-20)/2,net=hh.snaps[Math.min(k,hh.snaps.length-1)];mapFlat(c,x0,30,s,net2fn(net),{N:28,r:6,labels:false,axes:false});
   txt(c,["보폭 0.05","보폭 1","보폭 20"][i],x0+s/2,22,{a:"center",s:13,w:700,col:LANECOL[i]});txt(c,"평균 오차 "+f3(hh.curve[Math.min(k,hh.curve.length-1)]),x0+s/2,30+s+18,{a:"center",s:12,mono:1,w:700})})}
 const P=[
- {t:"1편의 숨은 숫자",code:[15,16],L:[["1편 고치기 줄에는 눈에 안 보이는 숫자 1이 곱해져 있었어요. 걸음의 크기, 보폭이에요.","point"],["그 1은 누가 정했어? 다른 숫자면 안 돼?","fly_think"],["오늘은 그 숫자 하나만 바꿔 봅니다. 0.05, 1, 20.","doc_point"]]},
+ {t:"1편의 숨은 숫자",code:[15,16],L:[["1편 마지막을 떠올려 볼게요. 연결 하나가 1.0425였고, 계산으로 구한 '고칠 양'이 0.0138이었어요.","point"],["1편은 1.0425에서 0.0138을 빼서 1.0287로 고쳤어요. 사실은 0.0138에 1을 곱해서 뺀 거예요.","think"],["그 1은 누가 정했어? 0.05나 20을 곱하면 어떻게 되는데?","fly_think"],["0.05를 곱하면 1.0418, 20을 곱하면 0.7665. 같은 고칠 양인데 움직이는 크기가 전혀 달라요.","surprise"],["이 곱하는 숫자를 학습률이라고 부릅니다. 오늘은 이 숫자 하나만 0.05, 1, 20으로 바꿔 봅니다.","doc_point"]]},
  {t:"같은 출발점에서 세 번",code:[5,6,7,8],L:[["5번 줄: 보폭 0.05, 1, 20으로 세 번 되풀이해요.","point"],["6번 줄: 주사위를 반복 안에서 새로 만들어요. 그래서 세 번 모두 똑같은 출발점이에요.","wink"],["출발점이 같아야 결과 차이가 보폭 탓인지 알 수 있지.","fly_point"]]},
  {t:"계산은 1편과 같다",code:[10,11,12,13,14],L:[["10~14번 줄은 1편과 같아요. 앞으로 계산, 틀린 만큼 재기, 거꾸로 나누기.","neutral"],["12번 줄만 새로 생겼어요. 500걸음마다 평균 오차를 찍어 표로 남겨요.","point"]]},
  {t:"보폭을 곱하는 자리",code:[15,16],L:[["15·16번 줄: 기울기에 보폭 lr을 곱한 만큼 빼요.","point"],["기울기는 방향, 보폭은 그 방향으로 얼마나 멀리 갈지예요.","think"],["기울기가 같아도 보폭 20이면 1보다 20배 멀리 갑니다.","doc_point"]]},
@@ -345,10 +358,9 @@ const P=[
  {t:"1 — 알맞다",code:[15,16],L:[[`보폭 1은 500걸음에 벌써 평균 오차 ${f3(D.r["1"].print[1][1])}. 판이 깔끔하게 접혀요.`,"happy"],["1편에서 본 바로 그 결과죠. 빠르고, 안정적입니다.","doc_neutral"]]},
  {t:"20 — 너무 크다",code:[14,15,16],L:[["보폭 20은 첫걸음부터 골짜기를 건너뛰어요.","surprise"],["연결 하나가 1.04 → 0.77 → −9.15 → 0.81 → −9.18, 이렇게 왔다 갔다 해요.","point"],["그러다 숨은 뉴런이 전부 ±1에 꽉 차 버렸어. 기울기가 0이라 더는 못 움직여.","fly_surprise"],["그래서 평균 오차 0.25에서 꼼짝 안 하는군요….","jup_sweat"],["네 점 가운데 한 점을 끝까지 거꾸로 부릅니다. 한 점을 완전히 틀린 몫이 바로 0.25예요.","doc_point"]]},
  {t:"세 판 나란히",code:[5],L:[["세 판을 나란히 놓으면 한눈에 보여요. 작으면 기어가고, 크면 튀어 나가요.","cheer"],["알맞은 보폭은 문제마다 다릅니다. 그래서 직접 재 봐야 해요. 아래 대시보드에서 해 봅시다.","doc_proud"]]}];
-const ALT=["그릇 모양 언덕 위의 공과, 새 연결 = 옛 연결 − 보폭 × 기울기 식.","똑같은 출발점에서 시작하는 신경망 세 개가 나란히 있다.","500걸음마다 찍은 평균 오차 표가 한 줄씩 채워진다.","같은 기울기에서 보폭 0.05·1·20이 만드는 걸음 길이를 화살표로 비교한다.","보폭 0.05의 결정 지도가 천천히 접히고 오차 곡선이 느리게 내려간다.","보폭 1의 결정 지도가 빠르게 접힌다.","보폭 20에서 연결 숫자 하나가 +1과 −9를 오가는 그래프와, 끝내 한 점을 틀린 결정 지도.","세 보폭의 2000걸음 뒤 결정 지도가 나란히 있다."];
+const ALT=["수직선 위에서 연결 숫자 1.0425가, 고칠 양 0.0138에 0.05·1·20을 곱한 만큼 각각 움직인다(1.0418·1.0287·0.7665).","똑같은 출발점에서 시작하는 신경망 세 개가 나란히 있다.","500걸음마다 찍은 평균 오차 표가 한 줄씩 채워진다.","같은 기울기에서 보폭 0.05·1·20이 만드는 걸음 길이를 화살표로 비교한다.","보폭 0.05의 결정 지도가 천천히 접히고 오차 곡선이 느리게 내려간다.","보폭 1의 결정 지도가 빠르게 접힌다.","보폭 20에서 연결 숫자 하나가 +1과 −9를 오가는 그래프와, 끝내 한 점을 틀린 결정 지도.","세 보폭의 2000걸음 뒤 결정 지도가 나란히 있다."];
 const S=[
- (c,W,H,si,f,T)=>{const g=bowl(c,W,H,W*.12,64,W*.76,H-84,2);let v=-1.6;const pts=[v];for(let i=0;i<8;i++){v=v-.25*2*v;pts.push(v)}const n=REDUCE?5:Math.floor(T*1.4)%9;for(let i=0;i<n;i++){c.strokeStyle=COL.g;c.setLineDash([4,4]);c.lineWidth=1.5;c.beginPath();c.moveTo(g.X_(pts[i]),g.Y_(pts[i]**2));c.lineTo(g.X_(pts[i+1]),g.Y_(pts[i+1]**2));c.stroke();c.setLineDash([])}dot(c,g.X_(pts[n]),g.Y_(pts[n]**2),9,COL.g,"#fff");
-   rr(c,W/2-170,8,340,48,12);c.fillStyle="#fff";c.fill();c.strokeStyle=COL.rule;c.stroke();txt(c,"새 연결 = 옛 연결 − 보폭 × 기울기",W/2,30,{a:"center",s:16,w:700,col:COL.ink});txt(c,"1편의 보폭 = 1",W/2,49,{a:"center",s:12,w:700,col:COL.a})},
+ (c,W,H,si,f,T)=>numLine(c,W,H,si>=3?[.05,1,20]:si>=1?[1]:[],si===1||si===3?ease(f*1.5):1,si>=4),
  (c,W,H,si,f,T)=>{const w=(W-40)/3,net=D.inits[0];const Ws=[[net.W1[0],net.W1[1]],net.W2.map(v=>[v])];[0,1,2].forEach(i=>{const on=si>=1?1:ease(f*3-i);c.globalAlpha=on;drawNetL(c,14+i*(w+6),40,w,H-90,Ws,{label:false});c.globalAlpha=1;txt(c,["보폭 0.05","보폭 1","보폭 20"][i],14+i*(w+6)+w/2,26,{a:"center",s:13,w:700,col:LANECOL[i]})});
    if(si>=1){rr(c,W/2-120,H-38,240,28,14);c.fillStyle=COL.panel;c.fill();c.strokeStyle=COL.rule;c.stroke();txt(c,"시드 0 = 셋 다 같은 출발점",W/2,H-19,{a:"center",s:13,w:700})}},
  (c,W,H,si,f,T)=>{const rows=[0,500,1000,1500,2000],x0=Math.max(20,W/2-230),cw=Math.min(120,(W-40)/4);txt(c,"걸음",x0,40,{s:13,w:700,col:COL.mute});["0.05","1","20"].forEach((k,i)=>txt(c,"보폭 "+k,x0+cw*(i+1),40,{s:13,w:700,col:LANECOL[i]}));
@@ -365,6 +377,28 @@ function lossChartMini(c,x0,y0,w,h,series){c.strokeStyle=COL.rule;c.strokeRect(x
   series.forEach(sr=>{c.strokeStyle=sr.col;c.lineWidth=2.5;c.beginPath();sr.curve.slice(0,sr.k+1).forEach((e,i)=>{const x=LX(i*10),y=y0+h-Math.min(e,mx)/mx*h;i?c.lineTo(x,y):c.moveTo(x,y)});c.stroke()});txt(c,"평균 오차",x0+4,y0+14,{s:11,col:COL.mute})}
 const PL=makePlayer(P,S,ALT,CODE);
 
+
+/* ---------- 수직선: 1.0425 − k × 0.0138 ---------- */
+function numLine(c,W,H,ks,t,named){const lo=.7,hi=1.1,x0=40,w=W-80,y=H*.5,X_=v=>x0+(v-lo)/(hi-lo)*w;c.strokeStyle=COL.ink;c.lineWidth=1.5;c.beginPath();c.moveTo(x0,y);c.lineTo(x0+w,y);c.stroke();
+  const nar=W<520;for(let i=0;i<=8;i++){const v=.7+i*.05;c.beginPath();c.moveTo(X_(v),y-5);c.lineTo(X_(v),y+5);c.stroke();if(!nar||i%2===0)txt(c,v.toFixed(nar?1:2),X_(v),y+22,{a:"center",s:11,mono:1,col:COL.mute})}
+  dot(c,X_(1.0425),y,9,COL.ink,"#fff");txt(c,"처음 1.0425",X_(1.0425),y-20,{a:"center",s:12,w:700});
+  const col={0.05:COL.a,1:COL.g,20:COL.r};ks.forEach((k,i)=>{const to=1.0425-k*.0138,cur=1.0425+(to-1.0425)*t,yy=y+48+i*32;c.strokeStyle=col[k];c.fillStyle=col[k];c.lineWidth=3;c.beginPath();c.moveTo(X_(1.0425),yy);c.lineTo(X_(cur),yy);c.stroke();
+    c.beginPath();c.arc(X_(cur),yy,5,0,7);c.fill();const lab=`× ${k} → ${(1.0425-k*.0138).toFixed(4)}`;c.font="700 12px ui-monospace,Menlo,monospace";const tw=c.measureText(lab).width,lx=Math.min(X_(cur),X_(1.0425))-8;if(lx-tw>4)txt(c,lab,lx,yy+4,{a:"right",s:12,w:700,mono:1,col:col[k]});else txt(c,lab,Math.max(4,X_(cur)),yy-9,{s:12,w:700,mono:1,col:col[k]})});
+  txt(c,"새 연결 = 1.0425 − (곱하는 숫자) × 0.0138",W/2,34,{a:"center",s:14,w:700});if(named)txt(c,"이 곱하는 숫자 = 학습률",W/2,56,{a:"center",s:14,w:700,col:COL.m})}
+/* ---------- 오늘의 질문 패널 ---------- */
+const QS=[["① 1편 되짚기","1편의 문제는 커피와 차 가운데 '딱 하나만' 마신 손님(점 4개)을 맞히는 것이었습니다. 신경망은 연결 숫자를 처음엔 아무렇게나 정하고, 틀린 만큼 조금씩 고쳐서 넷 다 맞혔어요."],
+ ["② 고칠 양","그 가운데 연결 하나(숨은 뉴런 4 → 출력)를 봅시다. 처음 값은 1.0425였고, 1편의 계산(④ 조금씩 고치기)이 알려 준 '고칠 양'은 0.0138이었습니다."],
+ ["③ 1편은 그대로 뺐다","1편은 1.0425 − 0.0138 = 1.0287로 고쳤습니다. 이것은 0.0138에 1을 곱해서 뺀 것과 같아요. 코드에는 1이 적혀 있지 않아서 눈에 띄지 않았을 뿐입니다."],
+ ["④ 1 대신 다른 숫자라면","같은 고칠 양 0.0138에 0.05를 곱하면 거의 안 움직이고(1.0418), 20을 곱하면 크게 움직입니다(0.7665). 곱하는 숫자 하나로 한 번에 고치는 크기가 20배씩 달라집니다."],
+ ["⑤ 이름과 오늘의 질문","이 곱하는 숫자를 학습률이라고 부릅니다(이 페이지에서는 짧게 '보폭'이라고도 써요). 오늘의 질문: 학습률을 0.05, 1, 20으로 바꿔 2000번 고치면, 점 4개를 맞히는 결과가 어떻게 갈릴까?"]];
+let qK=0;QS.forEach((q,i)=>{const b=document.createElement("button");b.className="bt";b.textContent=q[0];b.setAttribute("aria-pressed",String(i===0));b.onclick=()=>{qK=i;drawQ()};$("#qSteps").appendChild(b)});
+(()=>{const b=document.createElement("button");b.className="bt primary";b.textContent="다음 ▶";b.onclick=()=>{qK=Math.min(QS.length-1,qK+1);drawQ()};$("#qSteps").appendChild(b)})();
+function drawQ(){[...$("#qSteps").children].forEach((x,j)=>{if(j<QS.length)x.setAttribute("aria-pressed",String(j===qK))});$("#qTitle").textContent=QS[qK][0];$("#qText").textContent=QS[qK][1];
+  const g=fit($("#qCv"),300),c=g.c;grid(c,g.W,g.H);
+  if(qK===0){const S=Math.min(g.H-60,g.W-120);mapFlat(c,(g.W-S)/2,26,S,net2fn(H1.snaps[200]),{N:30,r:9});txt(c,"1편: 넷 다 맞힌 판",g.W/2,g.H-6,{a:"center",s:12,w:700,col:COL.g});
+    $("#qTab").innerHTML=`<tr><th>손님</th><th>커피</th><th>차</th><th>정답(딱 하나만?)</th></tr>`+X.map((x,i)=>`<tr><td>${["커피 X · 차 X","커피 X · 차 O","커피 O · 차 X","커피 O · 차 O"][i]}</td><td class="mono">${x[0]}</td><td class="mono">${x[1]}</td><td style="font-weight:700;color:${Y[i]?"var(--one)":"var(--zero)"}">${Y[i]}</td></tr>`).join("");return}
+  numLine(c,g.W,g.H,qK>=3?[.05,1,20]:qK>=2?[1]:[],1,qK>=4);
+  const rows=qK>=3?[.05,1,20]:qK>=2?[1]:[];$("#qTab").innerHTML=`<tr><th>곱하는 숫자</th><th>계산</th><th>새 연결</th><th>움직인 크기</th></tr>`+(rows.length?rows.map(k=>`<tr><td class="mono">${k}</td><td class="mono">1.0425 − ${k} × 0.0138</td><td class="mono">${(1.0425-k*.0138).toFixed(4)}</td><td class="mono">${(k*.0138).toFixed(4)}</td></tr>`).join(""):`<tr><td colspan="4">처음 연결 1.0425, 고칠 양 0.0138</td></tr>`)}
 /* ---------- 대시보드: 보폭 경주 ---------- */
 const LRS=[.01,.05,.1,.3,1,2,5,8,10,20];let lanes=[.05,1,20],dK=0,dRun=false,d3=false,yaw=.72;
 $("#lanes").innerHTML=lanes.map((lr,i)=>`<div class="lane" style="--cc:${LANECOL[i]}"><h3>줄 ${i+1}</h3><select class="bt" data-i="${i}" aria-label="줄 ${i+1} 보폭">${LRS.map(v=>`<option value="${v}" ${v===lr?"selected":""}>보폭 ${v}${v===.05||v===1||v===20?" (영상)":""}</option>`).join("")}</select><canvas id="lm${i}" role="img" aria-label="줄 ${i+1}의 결정 지도"></canvas><div class="mini3"><div>평균 오차<b id="le${i}"></b></div><div>맞힌 점<b id="lo${i}"></b></div><div>꽉 참<b id="ls${i}"></b></div></div></div>`).join("");
@@ -442,7 +476,7 @@ initGloss({"학습률":["학습률 (보폭)","기울기에 곱해 한 걸음의 
 
 /* ---------- 루프 ---------- */
 let last=performance.now(),acc=0;
-function drawAll(){PL.size();drawCover(net2fn(H1.snaps[200]),"lr · 0.05 / 1 / 20");drawDash();drawB1();drawB2();drawB3();drawB4();drawDuel()}
+function drawAll(){PL.size();drawCover(net2fn(H1.snaps[200]),"lr · 0.05 / 1 / 20");drawQ();drawDash();drawB1();drawB2();drawB3();drawB4();drawDuel()}
 function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;PL.draw(now);
   if(dVis&&dRun){acc+=dt;while(acc>.02){acc-=.02;dK=Math.min(200,dK+1);if(dK>=200){dRun=false;$("#dRun").textContent="▶ 출발";break}}drawDash()}else if(dVis&&d3&&!REDUCE){yaw+=dt*.25;drawDash()}
   requestAnimationFrame(loop)}

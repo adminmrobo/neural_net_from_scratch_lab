@@ -5,7 +5,9 @@
   python3 tools/build.py        # 1편 index.html
   python3 tools/build_eps.py    # 2편 ep02_learning_rate.html, 3편 ep03_layers.html
 """
-import json, os, re
+import json, os, re, sys
+sys.path.insert(0, "tools")
+from i18n_keep import inject
 
 base = open("tools/page.html", encoding="utf-8").read()
 CSS = base[base.index("<style>\n") + 8: base.index("\n</style>")]
@@ -74,6 +76,7 @@ def build(tpl, out, data, extra, kg):
         s = s.replace(k, v)
     left = re.findall(r"__[A-Z0-9]+__", s)
     assert not left, left
+    s = inject(out, s)
     open(out, "w", encoding="utf-8").write(s)
     print(out, len(s.encode()), "bytes")
 

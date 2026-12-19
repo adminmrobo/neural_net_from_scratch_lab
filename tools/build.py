@@ -113,5 +113,7 @@ rep = {"__RUN__": dump(page_run), "__SPRITES__": dump(sprites), "__KGRAW__": dum
 for k, v in rep.items():
     assert k in s, k
     s = s.replace(k, v)
+import sys; sys.path.insert(0, "tools"); from i18n_keep import inject
+s = inject("index.html", s)
 open("index.html", "w", encoding="utf-8").write(s)
 print("index.html", len(s.encode()), "bytes")
