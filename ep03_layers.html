@@ -806,7 +806,8 @@ function makePlayer(P,S,ALT,CODE){
 function btns(gid,vals,cur,fmt,on){const g=$(gid);vals.forEach(v=>{const b=document.createElement("button");b.className="bt";b.textContent=fmt(v);b.setAttribute("aria-pressed",String(v===cur));b.onclick=()=>{[...g.querySelectorAll("button")].forEach(x=>x.setAttribute("aria-pressed","false"));b.setAttribute("aria-pressed","true");on(v)};g.appendChild(b)})}
 
 /* ---------- 퀴즈 · 용어 · 진행 막대 ---------- */
-function initQuiz(QZ){$$(".quiz").forEach(box=>{(QZ[box.dataset.quiz]||[]).forEach(q=>{const d=document.createElement("div");d.className="qz";d.innerHTML=`<div class="qq">${q.q}</div><div class="opts">${q.o.map((o,i)=>`<button data-i="${i}">${o}</button>`).join("")}</div>${q.hint?`<div class="hint">힌트: ${q.hint}</div>`:""}<div class="why"></div>`;
+const HINT_W="힌트: ";
+function initQuiz(QZ){$$(".quiz").forEach(box=>{(QZ[box.dataset.quiz]||[]).forEach(q=>{const d=document.createElement("div");d.className="qz";d.innerHTML=`<div class="qq">${q.q}</div><div class="opts">${q.o.map((o,i)=>`<button data-i="${i}">${o}</button>`).join("")}</div>${q.hint?'<div class="hint">'+HINT_W+q.hint+"</div>":""}<div class="why"></div>`;
   d.querySelector(".opts").onclick=e=>{const b=e.target.closest("button");if(!b)return;const i=+b.dataset.i;b.classList.add(i===q.a?"right":"wrong");d.classList.add("done");
     d.querySelector(".why").innerHTML=i===q.a?`<b class="okc">맞아요.</b> ${q.why}`:`<b class="ngc">다시 생각해 볼까요?</b> 여기서 한 번 멈춰도 괜찮아요. 다른 답도 눌러 보세요.`};box.appendChild(d)})})}
 function initGloss(GL){const tip=$("#tip");
@@ -927,9 +928,10 @@ function drawQ(){[...$("#qSteps").children].forEach((x,j)=>{if(j<QS.length)x.set
     tab=`<tr><th>방식</th><th>숨은 층 하나 더할 때 고칠 곳</th></tr><tr><td>1·2편 방식</td><td>새 이름 4개 + 줄 3개</td></tr><tr><td>설계도(Layer) 방식</td><td>sizes 한 줄 (답은 애니메이션 7번 장면에서)</td></tr>`}
   $("#qTab").innerHTML=tab}
 /* ---------- 대시보드: 층 쌓기 작업대 ---------- */
+const VID_W=" (영상)",OK_W="맞음",NG_W="틀림",NOREACH_W="못 감";
 const PRE=[[2,8,1],[2,8,8,1],[2,2,1],[2,4,1],[2,16,1],[2,4,4,1],[2,8,8,8,1],[2,1,1]];
 let sz=[2,8,1],seed=0,lr=1,dK=0,dRun=false,d3=false,yaw=.72;
-btns("#gPre",PRE,PRE[0],v=>`[${v.join(", ")}]${key(v)==="2-8-1"||key(v)==="2-8-8-1"?" (영상)":""}`,v=>{sz=v.slice();rebuild()});
+btns("#gPre",PRE,PRE[0],v=>`[${v.join(", ")}]${key(v)==="2-8-1"||key(v)==="2-8-8-1"?VID_W:""}`,v=>{sz=v.slice();rebuild()});
 btns("#gSeed3",[0,1,2],0,v=>"시드 "+v,v=>{seed=v;rebuild()});
 btns("#gLr3",[.1,.3,1,2],1,v=>v===1?"1 (영상)":String(v),v=>{lr=v;rebuild()});
 function chips(){$("#chips").innerHTML=sz.map((v,i)=>i===0||i===sz.length-1?`<span class="chip io">${v}</span>`:`<span class="chip h"><button data-i="${i}" data-d="-1" aria-label="${i}번 층 줄이기">−</button>${v}<button data-i="${i}" data-d="1" aria-label="${i}번 층 늘리기">＋</button></span>`).join('<span aria-hidden="true">→</span>')}
@@ -947,11 +949,12 @@ function drawDash(){const h=histL(sz,seed,lr),n=h.snaps[dK],fn=fnL(n),ps=predsF(
   let g=fit($("#dNet"),300);drawNetL(g.c,8,10,g.W-16,g.H-34,Wof(n),{acts:fwdL(n,[1,1]).acts,outP:false});
   g=fit($("#dMap"),Math.min(300,Math.max(220,$("#dMap").parentElement.clientWidth*.62)));if(d3)map3(g.c,g.W/2,g.H*.5,Math.min(g.W*.42,g.H*.62),fn,yaw,{N:20});else{const s=Math.min(g.H-30,g.W-50);mapFlat(g.c,(g.W-s)/2,14,s,fn,{N:32})}
   lossChart($("#dLoss"),[{curve:h.curve,col:COL.r,name:"",k:dK}],2000,{h:180});
-  $("#dTable").innerHTML=`<tr><th>점</th><th>정답</th><th>예측</th><th>판정</th></tr>`+ps.map((p,i)=>{const ok=(p>.5?1:0)===Y[i];return`<tr><td class="mono">(${X[i]})</td><td>${Y[i]}</td><td class="mono">${f3(p)}</td><td class="${ok?"okc":"ngc"}">${ok?"맞음":"틀림"}</td></tr>`}).join("");
+  $("#dTable").innerHTML=`<tr><th>점</th><th>정답</th><th>예측</th><th>판정</th></tr>`+ps.map((p,i)=>{const ok=(p>.5?1:0)===Y[i];return`<tr><td class="mono">(${X[i]})</td><td>${Y[i]}</td><td class="mono">${f3(p)}</td><td class="${ok?"okc":"ngc"}">${ok?OK_W:NG_W}</td></tr>`}).join("");
   const fin=errOf(predsF(fnL(h.snaps[200]))),okF=okOf(predsF(fnL(h.snaps[200])));let k="a",s;
-  if(dK===0)s=`[${sz.join(", ")}] · 연결·편향 ${parOf(sz)}개. ${src==="numpy"?"NumPy와 같은 출발점이에요.":"이 모양은 페이지 난수로 출발해요."} ▶를 눌러 보세요. — 하루`;
+  const srcMsg=src==="numpy"?"NumPy와 같은 출발점이에요.":"이 모양은 페이지 난수로 출발해요.",stuckMsg=sz.some((v,i)=>i>0&&i<sz.length-1&&v<=1)?"숨은 층에 뉴런이 1개뿐이면 판을 충분히 접지 못해.":"이 출발점·보폭에서는 갇혔어. 시드나 보폭을 바꿔 봐.";
+  if(dK===0)s=`[${sz.join(", ")}] · 연결·편향 ${parOf(sz)}개. ${srcMsg} ▶를 눌러 보세요. — 하루`;
   else if(dK<200)s=`${dK*10}걸음째, 평균 오차 ${f3(errOf(ps))}. — 하루`;
-  else if(okF<4){k="r";s=`2000걸음 뒤에도 ${okF}/4. ${sz.some((v,i)=>i>0&&i<sz.length-1&&v<=1)?"숨은 층에 뉴런이 1개뿐이면 판을 충분히 접지 못해.":"이 출발점·보폭에서는 갇혔어. 시드나 보폭을 바꿔 봐."} — 초파리`}
+  else if(okF<4){k="r";s=`2000걸음 뒤에도 ${okF}/4. ${stuckMsg} — 초파리`}
   else if(h.first==null){k="a";s=`넷 다 맞혔지만 평균 오차가 0.05 아래로는 못 내려갔어요(${f3(fin)}). 확신이 약한 정답이에요. — 하루`}
   else{k="g";s=`넷 다 맞혔고, ${h.first}걸음 만에 평균 오차 0.05 아래로 내려갔습니다. 숫자 ${parOf(sz)}개를 쓴 결과예요. — 박사`}
   $("#dSay").className=k;$("#dSay").textContent=s}
@@ -967,7 +970,7 @@ $("#c1add").onclick=()=>{if(c1.length<6){c1.splice(c1.length-1,0,8);drawC1()}};$
 /* ---------- ② 점 하나 넣기 ---------- */
 let pt2=3,w2=0;btns("#g2pt",[0,1,2,3],3,v=>`(${X[v]})`,v=>{pt2=v;drawC2()});btns("#g2when",[0,1],0,v=>v?"2000걸음 뒤":"출발점",v=>{w2=v;drawC2()});
 function drawC2(){const n=S2881.snaps[w2?200:0],r=fwdL(n,X[pt2]),g=fit($("#c2cv"),280);drawNetL(g.c,8,12,g.W-16,g.H-36,Wof(n),{acts:r.acts,outP:false});
-  $("#c2say").textContent=`${w2?"2000걸음 뒤":"출발점"}, 점 (${X[pt2]}): 층 1이 적어 둔 a 8개 → 층 2가 적어 둔 a 8개 → 마지막 예측 ${f4(r.p)} (정답 ${Y[pt2]}, ${(r.p>.5?1:0)===Y[pt2]?"맞음":"틀림"}). 뉴런 색이 진할수록 ±1에 가까운 값이에요.`}
+  const whenW=w2?"2000걸음 뒤":"출발점";$("#c2say").textContent=`${whenW}, 점 (${X[pt2]}): 층 1이 적어 둔 a 8개 → 층 2가 적어 둔 a 8개 → 마지막 예측 ${f4(r.p)} (정답 ${Y[pt2]}, ${(r.p>.5?1:0)===Y[pt2]?OK_W:NG_W}). 뉴런 색이 진할수록 ±1에 가까운 값이에요.`}
 
 /* ---------- ③ 순서 바꾸기 ---------- */
 const C3=[[[2,8,1],0],[[2,8,8,1],0],[[2,8,8,1],2]];let c3=C3[1];
@@ -986,9 +989,9 @@ let duelDone=false;
 function drawDuel(){const ser=[];if(duelDone)[0,1,2].forEach(s=>{ser.push({curve:histL([2,8,1],s).curve,col:[COL.a,"#d99a4e","#7a4a12"][s],name:`[2,8,1] 시드 ${s}`});ser.push({curve:histL([2,8,8,1],s).curve,col:[COL.m,"#c48ad6","#5a1f70"][s],name:`[2,8,8,1] 시드 ${s}`})});
   const g=lossChart($("#duelCv"),ser.length?ser:[{curve:S281.curve,col:COL.a,name:"[2,8,1] 시드 0"}],2000,{h:260});return g}
 $("#duelRun").onclick=()=>{duelDone=true;const rows=[0,1,2].map(s=>[s,histL([2,8,1],s).first,histL([2,8,8,1],s).first]);const deeperWins=rows.filter(r=>r[2]!=null&&(r[1]==null||r[2]<r[1])).length,robo=deeperWins===3;
-  $("#duelTab").innerHTML=`<tr><th>시드</th><th>[2,8,1]</th><th>[2,8,8,1]</th><th>더 빠른 쪽</th></tr>`+rows.map(r=>`<tr><td>${r[0]}</td><td class="mono">${r[1]??"못 감"}</td><td class="mono">${r[2]??"못 감"}</td><td>${r[2]!=null&&(r[1]==null||r[2]<r[1])?"[2,8,8,1]":"[2,8,1]"}</td></tr>`).join("");
+  $("#duelTab").innerHTML=`<tr><th>시드</th><th>[2,8,1]</th><th>[2,8,8,1]</th><th>더 빠른 쪽</th></tr>`+rows.map(r=>`<tr><td>${r[0]}</td><td class="mono">${r[1]??NOREACH_W}</td><td class="mono">${r[2]??NOREACH_W}</td><td>${r[2]!=null&&(r[1]==null||r[2]<r[1])?"[2,8,8,1]":"[2,8,1]"}</td></tr>`).join("");
   $("#dRobo").textContent=`${deeperWins} / 3`;$("#dFly").textContent=`${3-deeperWins} / 3`;$("#dRoboImg").src=SP[robo?"jup_happy":"jup_sweat"];$("#dFlyImg").src=SP[robo?"fly_surprise":"fly_proud"];
-  const v=$("#verdict");v.classList.add("on");v.innerHTML=`<b>박사의 판정 — ${robo?"주판봇 승":"초파리 승"}</b><br>세 출발점 가운데 [2,8,8,1]이 더 빨랐던 것은 ${deeperWins}번입니다. ${robo?"":"한 출발점에서는 2000걸음 안에 0.05 아래로 가지 못했어요. "}층을 쌓아 숫자가 33개에서 105개로 늘면 할 수 있는 일은 많아지지만, <b>배우는 길은 출발점에 더 민감해질 수 있습니다.</b> 모양을 바꾸면 출발점 여러 개로 다시 재 보세요.`;drawDuel()};
+  const WIN=robo?"주판봇 승":"초파리 승",FAILMSG=robo?"":"한 출발점에서는 2000걸음 안에 0.05 아래로 가지 못했어요. ";const v=$("#verdict");v.classList.add("on");v.innerHTML=`<b>박사의 판정 — ${WIN}</b><br>세 출발점 가운데 [2,8,8,1]이 더 빨랐던 것은 ${deeperWins}번입니다. ${FAILMSG}층을 쌓아 숫자가 33개에서 105개로 늘면 할 수 있는 일은 많아지지만, <b>배우는 길은 출발점에 더 민감해질 수 있습니다.</b> 모양을 바꾸면 출발점 여러 개로 다시 재 보세요.`;drawDuel()};
 
 /* ---------- 퀴즈·용어 ---------- */
 initQuiz({q1:[{q:"[계산] sizes = [2, 4, 1]의 연결·편향 개수는?",o:["12","17","8"],a:1,hint:"층마다 입력 × 출력 + 출력",why:"(2×4 + 4) + (4×1 + 1) = 12 + 5 = 17입니다."},

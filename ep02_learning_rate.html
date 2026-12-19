@@ -774,7 +774,8 @@ function makePlayer(P,S,ALT,CODE){
 function btns(gid,vals,cur,fmt,on){const g=$(gid);vals.forEach(v=>{const b=document.createElement("button");b.className="bt";b.textContent=fmt(v);b.setAttribute("aria-pressed",String(v===cur));b.onclick=()=>{[...g.querySelectorAll("button")].forEach(x=>x.setAttribute("aria-pressed","false"));b.setAttribute("aria-pressed","true");on(v)};g.appendChild(b)})}
 
 /* ---------- 퀴즈 · 용어 · 진행 막대 ---------- */
-function initQuiz(QZ){$$(".quiz").forEach(box=>{(QZ[box.dataset.quiz]||[]).forEach(q=>{const d=document.createElement("div");d.className="qz";d.innerHTML=`<div class="qq">${q.q}</div><div class="opts">${q.o.map((o,i)=>`<button data-i="${i}">${o}</button>`).join("")}</div>${q.hint?`<div class="hint">힌트: ${q.hint}</div>`:""}<div class="why"></div>`;
+const HINT_W="힌트: ";
+function initQuiz(QZ){$$(".quiz").forEach(box=>{(QZ[box.dataset.quiz]||[]).forEach(q=>{const d=document.createElement("div");d.className="qz";d.innerHTML=`<div class="qq">${q.q}</div><div class="opts">${q.o.map((o,i)=>`<button data-i="${i}">${o}</button>`).join("")}</div>${q.hint?'<div class="hint">'+HINT_W+q.hint+"</div>":""}<div class="why"></div>`;
   d.querySelector(".opts").onclick=e=>{const b=e.target.closest("button");if(!b)return;const i=+b.dataset.i;b.classList.add(i===q.a?"right":"wrong");d.classList.add("done");
     d.querySelector(".why").innerHTML=i===q.a?`<b class="okc">맞아요.</b> ${q.why}`:`<b class="ngc">다시 생각해 볼까요?</b> 여기서 한 번 멈춰도 괜찮아요. 다른 답도 눌러 보세요.`};box.appendChild(d)})})}
 function initGloss(GL){const tip=$("#tip");
@@ -856,17 +857,19 @@ const QS=[["① 1편 되짚기","1편의 문제는 커피와 차 가운데 '딱 
  ["③ 1편은 그대로 뺐다","1편은 1.0425 − 0.0138 = 1.0287로 고쳤습니다. 이것은 0.0138에 1을 곱해서 뺀 것과 같아요. 코드에는 1이 적혀 있지 않아서 눈에 띄지 않았을 뿐입니다."],
  ["④ 1 대신 다른 숫자라면","같은 고칠 양 0.0138에 0.05를 곱하면 거의 안 움직이고(1.0418), 20을 곱하면 크게 움직입니다(0.7665). 곱하는 숫자 하나로 한 번에 고치는 크기가 20배씩 달라집니다."],
  ["⑤ 이름과 오늘의 질문","이 곱하는 숫자를 학습률이라고 부릅니다(이 페이지에서는 짧게 '보폭'이라고도 써요). 오늘의 질문: 학습률을 0.05, 1, 20으로 바꿔 2000번 고치면, 점 4개를 맞히는 결과가 어떻게 갈릴까?"]];
+const GUESTS=["커피 X · 차 X","커피 X · 차 O","커피 O · 차 X","커피 O · 차 O"];
 let qK=0;QS.forEach((q,i)=>{const b=document.createElement("button");b.className="bt";b.textContent=q[0];b.setAttribute("aria-pressed",String(i===0));b.onclick=()=>{qK=i;drawQ()};$("#qSteps").appendChild(b)});
 (()=>{const b=document.createElement("button");b.className="bt primary";b.textContent="다음 ▶";b.onclick=()=>{qK=Math.min(QS.length-1,qK+1);drawQ()};$("#qSteps").appendChild(b)})();
 function drawQ(){[...$("#qSteps").children].forEach((x,j)=>{if(j<QS.length)x.setAttribute("aria-pressed",String(j===qK))});$("#qTitle").textContent=QS[qK][0];$("#qText").textContent=QS[qK][1];
   const g=fit($("#qCv"),300),c=g.c;grid(c,g.W,g.H);
   if(qK===0){const S=Math.min(g.H-60,g.W-120);mapFlat(c,(g.W-S)/2,26,S,net2fn(H1.snaps[200]),{N:30,r:9});txt(c,"1편: 넷 다 맞힌 판",g.W/2,g.H-6,{a:"center",s:12,w:700,col:COL.g});
-    $("#qTab").innerHTML=`<tr><th>손님</th><th>커피</th><th>차</th><th>정답(딱 하나만?)</th></tr>`+X.map((x,i)=>`<tr><td>${["커피 X · 차 X","커피 X · 차 O","커피 O · 차 X","커피 O · 차 O"][i]}</td><td class="mono">${x[0]}</td><td class="mono">${x[1]}</td><td style="font-weight:700;color:${Y[i]?"var(--one)":"var(--zero)"}">${Y[i]}</td></tr>`).join("");return}
+    $("#qTab").innerHTML=`<tr><th>손님</th><th>커피</th><th>차</th><th>정답(딱 하나만?)</th></tr>`+X.map((x,i)=>`<tr><td>${GUESTS[i]}</td><td class="mono">${x[0]}</td><td class="mono">${x[1]}</td><td style="font-weight:700;color:${Y[i]?"var(--one)":"var(--zero)"}">${Y[i]}</td></tr>`).join("");return}
   numLine(c,g.W,g.H,qK>=3?[.05,1,20]:qK>=2?[1]:[],1,qK>=4);
   const rows=qK>=3?[.05,1,20]:qK>=2?[1]:[];$("#qTab").innerHTML=`<tr><th>곱하는 숫자</th><th>계산</th><th>새 연결</th><th>움직인 크기</th></tr>`+(rows.length?rows.map(k=>`<tr><td class="mono">${k}</td><td class="mono">1.0425 − ${k} × 0.0138</td><td class="mono">${(1.0425-k*.0138).toFixed(4)}</td><td class="mono">${(k*.0138).toFixed(4)}</td></tr>`).join(""):`<tr><td colspan="4">처음 연결 1.0425, 고칠 양 0.0138</td></tr>`)}
 /* ---------- 대시보드: 보폭 경주 ---------- */
-const LRS=[.01,.05,.1,.3,1,2,5,8,10,20];let lanes=[.05,1,20],dK=0,dRun=false,d3=false,yaw=.72;
-$("#lanes").innerHTML=lanes.map((lr,i)=>`<div class="lane" style="--cc:${LANECOL[i]}"><h3>줄 ${i+1}</h3><select class="bt" data-i="${i}" aria-label="줄 ${i+1} 보폭">${LRS.map(v=>`<option value="${v}" ${v===lr?"selected":""}>보폭 ${v}${v===.05||v===1||v===20?" (영상)":""}</option>`).join("")}</select><canvas id="lm${i}" role="img" aria-label="줄 ${i+1}의 결정 지도"></canvas><div class="mini3"><div>평균 오차<b id="le${i}"></b></div><div>맞힌 점<b id="lo${i}"></b></div><div>꽉 참<b id="ls${i}"></b></div></div></div>`).join("");
+const VID_W=" (영상)";const LRS=[.01,.05,.1,.3,1,2,5,8,10,20];let lanes=[.05,1,20],dK=0,dRun=false,d3=false,yaw=.72;
+const optsOf=lr=>LRS.map(v=>`<option value="${v}" ${v===lr?"selected":""}>보폭 ${v}${v===.05||v===1||v===20?VID_W:""}</option>`).join("");
+$("#lanes").innerHTML=lanes.map((lr,i)=>`<div class="lane" style="--cc:${LANECOL[i]}"><h3>줄 ${i+1}</h3><select class="bt" data-i="${i}" aria-label="줄 ${i+1} 보폭">${optsOf(lr)}</select><canvas id="lm${i}" role="img" aria-label="줄 ${i+1}의 결정 지도"></canvas><div class="mini3"><div>평균 오차<b id="le${i}"></b></div><div>맞힌 점<b id="lo${i}"></b></div><div>꽉 참<b id="ls${i}"></b></div></div></div>`).join("");
 $$("#lanes select").forEach(s=>s.onchange=e=>{lanes[+e.target.dataset.i]=+e.target.value;drawDash()});
 $("#dRun").onclick=()=>{if(dK>=200)dK=0;dRun=!dRun;$("#dRun").textContent=dRun?"❚❚ 멈춤":"▶ 출발"};
 $("#dReset").onclick=()=>{dRun=false;$("#dRun").textContent="▶ 출발";dK=0;drawDash()};
@@ -877,7 +880,7 @@ function drawDash(){const st=dK*10;$("#dSlider").value=st;$("#dStepVal").textCon
     if(d3)map3(g.c,g.W/2,g.H*.5,Math.min(g.W*.42,g.H*.62),fn,yaw,{N:18,labels:false});else{const s=Math.min(g.H-24,g.W-30);mapFlat(g.c,(g.W-s)/2,10,s,fn,{N:26,r:6,labels:false,axes:false})}
     $("#le"+i).textContent=f3(errOf(ps));$("#lo"+i).textContent=okOf(ps)+" / 4";$("#ls"+i).textContent=Math.round(satOf(net)*100)+"%"});
   lossChart($("#dLoss"),lanes.map((lr,i)=>({curve:hist(lr).curve,col:LANECOL[i],name:"보폭 "+lr,k:dK})),2000);
-  const rows=[0,50,100,150,200];$("#dPrint").innerHTML=`<tr><th>걸음</th>${lanes.map((lr,i)=>`<th style="color:${LANECOL[i]}">보폭 ${lr}</th>`).join("")}</tr>`+rows.map(r=>`<tr><td class="mono">${r*10}</td>${lanes.map(lr=>{const v=hist(lr).curve[r];return r<=dK?`<td class="mono">${f3(v)}</td>`:`<td class="mono" style="color:var(--muted)">·</td>`}).join("")}</tr>`).join("");
+  const rows=[0,50,100,150,200],headCells=lanes.map((lr,i)=>`<th style="color:${LANECOL[i]}">보폭 ${lr}</th>`).join("");$("#dPrint").innerHTML=`<tr><th>걸음</th>${headCells}</tr>`+rows.map(r=>`<tr><td class="mono">${r*10}</td>${lanes.map(lr=>{const v=hist(lr).curve[r];return r<=dK?`<td class="mono">${f3(v)}</td>`:`<td class="mono" style="color:var(--muted)">·</td>`}).join("")}</tr>`).join("");
   const fin=lanes.map(lr=>hist(lr).curve[200]),stuck=lanes.filter((lr,i)=>fin[i]>.2),slow=lanes.filter((lr,i)=>fin[i]<=.2&&fin[i]>.015);let k="g",s;
   if(dK===0){k="a";s="세 줄 모두 같은 출발점이라 지금은 판이 똑같아요. ▶ 출발을 눌러 보세요. — 하루"}
   else if(dK<200){k="a";s=`${st}걸음째. 줄마다 오차가 내려가는 빠르기가 달라요. 끝까지 가 보세요. — 하루`}
@@ -916,8 +919,8 @@ function drawB4(){const sw=sweepOf(seed4),g=fit($("#b4cv"),260),c=g.c;grid(c,g.W
   c.strokeStyle=COL.ink;c.lineWidth=1.5;c.beginPath();sw.forEach(([l,e],i)=>i?c.lineTo(LX(l),Y_(e)):c.moveTo(LX(l),Y_(e)));c.stroke();sw.forEach(([l,e])=>dot(c,LX(l),Y_(e),l===pick?7:4,e>.2?COL.r:e>.02?COL.a:COL.g,l===pick?COL.ink:null));
   const cliff=sw.find(([l,e])=>e>.2&&l>.3);if(cliff){c.strokeStyle=COL.r;c.setLineDash([4,4]);c.beginPath();c.moveTo(LX(cliff[0]),y0);c.lineTo(LX(cliff[0]),y0+h);c.stroke();c.setLineDash([]);txt(c,"절벽",LX(cliff[0])+4,y0+14,{s:12,w:700,col:COL.r})}
   const n=mk(D.inits[seed4]);for(let s=0;s<2000;s++)step(n,pick);const gm=fit($("#b4map"),260),s=Math.min(gm.H-30,gm.W-40);mapFlat(gm.c,(gm.W-s)/2,14,s,net2fn(n),{N:30,r:7});$("#b4t").textContent=`보폭 ${pick}의 결정 지도 (2000걸음, 시드 ${seed4})`;
-  const e=errOf(predsF(net2fn(n))),best=sw.filter(([l,er])=>er<.01).map(a=>a[0]);$("#b4say").className=e>.2?"r":e>.02?"a":"g";
-  $("#b4say").textContent=`시드 ${seed4}: 평균 오차 0.01 아래로 끝난 보폭은 ${best.length?best[0]+" ~ "+best[best.length-1]:"없음"}${cliff?`, 절벽은 보폭 ${cliff[0]} 근처`:""}. 고른 보폭 ${pick} → 평균 오차 ${f3(e)}. 점을 눌러 다른 보폭을 골라 보세요.`}
+  const e=errOf(predsF(net2fn(n))),best=sw.filter(([l,er])=>er<.01).map(a=>a[0]),NONE_W="없음",bestTxt=best.length?best[0]+" ~ "+best[best.length-1]:NONE_W,cliffTxt=cliff?`, 절벽은 보폭 ${cliff[0]} 근처`:"";$("#b4say").className=e>.2?"r":e>.02?"a":"g";
+  $("#b4say").textContent=`시드 ${seed4}: 평균 오차 0.01 아래로 끝난 보폭은 ${bestTxt}${cliffTxt}. 고른 보폭 ${pick} → 평균 오차 ${f3(e)}. 점을 눌러 다른 보폭을 골라 보세요.`}
 $("#b4cv").addEventListener("click",e=>{if(!b4x)return;const r=e.target.getBoundingClientRect(),x=e.clientX-r.left;let best=SWEEP[0],bd=1e9;SWEEP.forEach(l=>{const d=Math.abs(b4x.LX(l)-x);if(d<bd){bd=d;best=l}});pick=best;drawB4()});
 
 /* ---------- 대결 ---------- */
@@ -926,7 +929,7 @@ function drawDuel(){const ser=[[1,COL.g],[5,COL.info],[8,COL.r]].map(([lr,col])=
 $("#duelRun").onclick=()=>{duelDone=true;const hh=hist(8),e=hh.curve[200],fb=firstBelow(8,0,.05,2000),sat=satOf(hh.snaps[200]),robo=fb!=null;
   $("#duelA").textContent=f3(e);$("#duelB").textContent=Math.round(sat*100)+"%";$("#dRobo").textContent=robo?fb+"걸음":"못 감";$("#dFly").textContent=robo?"—":"0.25에서 멈춤";
   $("#dRoboImg").src=SP[robo?"jup_happy":"jup_sweat"];$("#dFlyImg").src=SP[robo?"fly_surprise":"fly_proud"];
-  const v=$("#verdict");v.classList.add("on");v.innerHTML=`<b>박사의 판정 — ${robo?"주판봇 승":"초파리 승"}</b><br>보폭 8은 2000걸음 뒤 평균 오차 ${f3(e)}로, 0.05 아래에 ${robo?fb+"걸음 만에 닿았습니다":"한 번도 닿지 못했습니다"}. 숨은 뉴런의 ${Math.round(sat*100)}%가 꽉 찼어요.<br>주판봇의 말은 보폭 5까지는 맞았습니다(1은 58걸음, 5는 19걸음). 하지만 <b>"클수록 빠르다"는 절벽 앞까지만 성립합니다.</b> 경향을 한 방향으로 늘려 말하기 전에, 그 너머를 한 번은 직접 재 봐야 합니다.`;drawDuel()};
+  const WIN=robo?"주판봇 승":"초파리 승",REACH=robo?fb+"걸음 만에 닿았습니다":"한 번도 닿지 못했습니다";const v=$("#verdict");v.classList.add("on");v.innerHTML=`<b>박사의 판정 — ${WIN}</b><br>보폭 8은 2000걸음 뒤 평균 오차 ${f3(e)}로, 0.05 아래에 ${REACH}. 숨은 뉴런의 ${Math.round(sat*100)}%가 꽉 찼어요.<br>주판봇의 말은 보폭 5까지는 맞았습니다(1은 58걸음, 5는 19걸음). 하지만 <b>"클수록 빠르다"는 절벽 앞까지만 성립합니다.</b> 경향을 한 방향으로 늘려 말하기 전에, 그 너머를 한 번은 직접 재 봐야 합니다.`;drawDuel()};
 
 /* ---------- 퀴즈·용어 ---------- */
 initQuiz({q1:[{q:"[계산] 연결 2.0, 기울기 0.4, 보폭 0.5일 때 한 걸음 뒤 연결은?",o:["1.8","1.6","2.2"],a:0,hint:"새 연결 = 옛 연결 − 보폭 × 기울기",why:"2.0 − 0.5 × 0.4 = 2.0 − 0.2 = 1.8입니다."},

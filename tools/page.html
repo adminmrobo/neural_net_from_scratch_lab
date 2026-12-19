@@ -669,6 +669,7 @@ footer td,footer th{border:1px solid var(--rule);padding:4px 8px;text-align:left
 (function(){
 "use strict";
 const D=__RUN__;
+const BLUE_W="파랑",ORANGE_W="주황",OK_W="맞음",NG_W="틀림",TH_ANS="<th>정답(딱 하나만?)</th>",TH_PT="<th>판의 점</th>",HINT_W="힌트: ";
 const SP=__SPRITES__;
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const REDUCE=matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -782,7 +783,7 @@ const P=[
  {t:"문제: 점 4개는 어디서 왔나",code:[2,3],L:[
   ["오늘 문제부터 볼게요. 어떤 사람이 커피와 차 가운데 '딱 하나만' 마셨는지 맞히는 문제예요.","point"],
   ["입력은 두 개예요. 커피를 마셨으면 1, 안 마셨으면 0. 차도 똑같이요. 그래서 경우는 딱 4가지뿐이에요.","neutral"],
-  ["이 표 한 줄을 판 위의 점 하나로 옮겨요. 가로 위치는 커피, 세로 위치는 차. 0과 1만 있으니 점이 네 모서리에 놓여요.","point"],
+  ["이 표 한 줄을 판 위의 점 하나로 옮겨요. 가로 위치는 커피, 세로 위치는 차. 0과 1뿐이니 점이 네 모서리에 놓여요.","point"],
   ["딱 하나만 마셨으면 파랑(정답 1), 둘 다 마셨거나 둘 다 안 마셨으면 주황(정답 0)으로 칠해요.","happy"],
   ["어? 파랑끼리, 주황끼리 대각선으로 엇갈려 있네?","fly_surprise"],
   ["곧은 선 하나 그으면 끝나죠! 제가 해 볼게요.","jup_proud"],
@@ -969,7 +970,7 @@ function drawDash(){const st=curStep(),net=curNet(),ps=preds(net),mid=fwd(net,.5
   c2.strokeStyle=COL.r;c2.lineWidth=2.5;c2.beginPath();cur.slice(0,dK+1).forEach((e,i)=>{const x=LX(i*10),y=y0+h-Math.min(e,mxE)/mxE*h;i?c2.lineTo(x,y):c2.moveTo(x,y)});c2.stroke();
   dot(c2,LX(dK*10),y0+h-Math.min(cur[dK],mxE)/mxE*h,4.5,COL.r,"#fff");txt(c2,"걸음 (앞쪽을 넓게 늘린 눈금)",x0+w,y0+h+28,{a:"right",s:10,col:COL.mute});
   o=fit($("#dNet"),Math.max(180,Math.min(260,dH*16+60)));drawNet(o.c,8,10,o.W-16,o.H-30,net,{p:mid,inp:["x1","x2"]});
-  $("#dTable").innerHTML=`<tr><th>점</th><th>정답</th><th>예측 p</th><th>판정 (0.5 기준)</th><th>틀린 크기 |p − 정답|</th></tr>`+ps.map((p,i)=>{const ok=(p>.5?1:0)===Y[i];return`<tr><td class="mono">(${X[i]})</td><td>${Y[i]} (${Y[i]?"파랑":"주황"})</td><td class="mono">${f3(p)}</td><td class="${ok?"okc":"ngc"}">${ok?"맞음":"틀림"}</td><td class="mono">${f3(Math.abs(p-Y[i]))}</td></tr>`}).join("")+`<tr><td class="mono">(0.5,0.5)</td><td>정해지지 않음</td><td class="mono">${f3(mid)}</td><td>—</td><td>—</td></tr>`;
+  $("#dTable").innerHTML=`<tr><th>점</th><th>정답</th><th>예측 p</th><th>판정 (0.5 기준)</th><th>틀린 크기 |p − 정답|</th></tr>`+ps.map((p,i)=>{const ok=(p>.5?1:0)===Y[i];return`<tr><td class="mono">(${X[i]})</td><td>${Y[i]} (${Y[i]?BLUE_W:ORANGE_W})</td><td class="mono">${f3(p)}</td><td class="${ok?"okc":"ngc"}">${ok?OK_W:NG_W}</td><td class="mono">${f3(Math.abs(p-Y[i]))}</td></tr>`}).join("")+`<tr><td class="mono">(0.5,0.5)</td><td>정해지지 않음</td><td class="mono">${f3(mid)}</td><td>—</td><td>—</td></tr>`;
   const [k,s]=dashSay(st,ps,mid);const el=$("#dSay");el.className=k;el.textContent=s}
 let dVis=false;new IntersectionObserver(es=>{dVis=es[0].isIntersecting},{rootMargin:"80px"}).observe($("#dash"));
 
@@ -992,7 +993,7 @@ function pbBoard(c,x0,y0,S,col,o={}){const P_=(u,v)=>[x0+(u+.25)/1.5*S,y0+S-(v+.
     txt(c,`(${x[0]},${x[1]})`,px+(x[0]?16:-16),py+5,{a:x[0]?"left":"right",s:12,mono:1,w:700})});return P_}
 function drawPB(){const k=pbK;$("#pbTitle").textContent=PB[k][0];$("#pbText").textContent=PB[k][1];
   $("#pbTab").innerHTML=k===0?`<tr><th>입력</th><th>값</th></tr><tr><td>입력 1 · 커피</td><td class="mono">마셨으면 1, 안 마셨으면 0</td></tr><tr><td>입력 2 · 차</td><td class="mono">마셨으면 1, 안 마셨으면 0</td></tr>`:
-   `<tr><th>손님</th><th>커피</th><th>차</th>${k>=3?"<th>정답(딱 하나만?)</th>":""}${k>=2?"<th>판의 점</th>":""}</tr>`+X.map((x,i)=>`<tr data-i="${i}" tabindex="0" style="cursor:pointer${i===pbHi?";background:var(--amber-soft)":""}"><td>${PBN[i]}</td><td class="mono">${x[0]}</td><td class="mono">${x[1]}</td>${k>=3?`<td style="color:${Y[i]?"var(--one)":"var(--zero)"};font-weight:700">${Y[i]} (${Y[i]?"파랑":"주황"})</td>`:""}${k>=2?`<td class="mono">(${x[0]},${x[1]})</td>`:""}</tr>`).join("");
+   `<tr><th>손님</th><th>커피</th><th>차</th>${k>=3?TH_ANS:""}${k>=2?TH_PT:""}</tr>`+X.map((x,i)=>`<tr data-i="${i}" tabindex="0" style="cursor:pointer${i===pbHi?";background:var(--amber-soft)":""}"><td>${PBN[i]}</td><td class="mono">${x[0]}</td><td class="mono">${x[1]}</td>${k>=3?`<td style="color:${Y[i]?"var(--one)":"var(--zero)"};font-weight:700">${Y[i]} (${Y[i]?BLUE_W:ORANGE_W})</td>`:""}${k>=2?`<td class="mono">(${x[0]},${x[1]})</td>`:""}</tr>`).join("");
   const g=fit($("#pbCv"),320),c=g.c;grid(c,g.W,g.H);
   if(k===0){[["입력 1 · 커피","0 또는 1"],["입력 2 · 차","0 또는 1"]].forEach((t,i)=>{const y=60+i*110;rr(c,g.W*.1,y,g.W*.8,80,14);c.fillStyle="#fff";c.fill();c.strokeStyle=COL.r;c.lineWidth=2;c.stroke();txt(c,t[0],g.W*.1+18,y+48,{s:17,w:700,col:COL.r});txt(c,t[1],g.W*.9-18,y+48,{a:"right",s:16,w:700,mono:1,col:COL.mute})});return}
   if(k===1){txt(c,"커피 × 차 = 2 × 2 = 4가지",g.W/2,40,{a:"center",s:16,w:700});X.forEach((x,i)=>{const y=70+i*56;rr(c,g.W*.2,y,g.W*.6,44,10);c.fillStyle=i===pbHi?"#fdf3e1":COL.panel;c.fill();txt(c,PBN[i],g.W*.2+16,y+28,{s:15,w:700});txt(c,`(${x[0]}, ${x[1]})`,g.W*.8-16,y+28,{a:"right",s:15,w:700,mono:1})});return}
@@ -1028,7 +1029,7 @@ btns("#g2pt",[0,1,2,3],3,v=>`(${X[v]})`,v=>{pt2=v;drawS2()});btns("#g2when",[0,1
 function drawS2(){const net=when2?NETF:NET0,x=X[pt2],h=hid(net,x[0],x[1]),p=fwd(net,x[0],x[1]);const o=fit($("#s2cv"),260),c2=o.c;grid(c2,o.W,o.H);
   drawNet(c2,6,14,o.W*.48,o.H-34,net,{inp:x,h,p});const bx=o.W*.56,bw=o.W*.42;txt(c2,"숨은 뉴런 값 h (−1 ~ 1)",bx,16,{s:12,w:700,col:COL.m});
   h.forEach((v,j)=>{const y=26+j*((o.H-40)/8),mid=bx+bw/2,len=(bw/2-34)*Math.abs(v);txt(c2,String(j+1),bx,y+12,{s:11,mono:1,col:COL.mute});c2.fillStyle=v>=0?COL.one:COL.zero;c2.fillRect(v>=0?mid:mid-len,y+2,len,12);txt(c2,sg(v),v>=0?mid+len+4:mid-len-4,y+12,{a:v>=0?"left":"right",s:11,mono:1,w:700})});
-  const ok=(p>.5?1:0)===Y[pt2];$("#s2say").textContent=`${when2?"5000걸음 뒤":"출발점"}, 점 (${x}): 예측 p = ${f4(p)}, 정답 ${Y[pt2]} → ${ok?"맞음":"틀림"}. ${x[0]===0&&x[1]===0&&!when2?"입력이 모두 0이라 숨은 뉴런이 전부 0, 그래서 정확히 0.5예요.":when2?"계산 방법은 출발점과 같고, 연결 숫자만 바뀌었어요.":"연결 숫자가 무작위라 숨은 뉴런 값도 제각각이에요."}`}
+  const ok=(p>.5?1:0)===Y[pt2];const whenW=when2?"5000걸음 뒤":"출발점",note2=x[0]===0&&x[1]===0&&!when2?"입력이 모두 0이라 숨은 뉴런이 전부 0, 그래서 정확히 0.5예요.":when2?"계산 방법은 출발점과 같고, 연결 숫자만 바뀌었어요.":"연결 숫자가 무작위라 숨은 뉴런 값도 제각각이에요.";$("#s2say").textContent=`${whenW}, 점 (${x}): 예측 p = ${f4(p)}, 정답 ${Y[pt2]} → ${ok?OK_W:NG_W}. ${note2}`}
 
 /* ---------- 단계 ③ 몫 ---------- */
 let pt3=3;btns("#g3pt",[0,1,2,3],3,v=>`(${X[v]})`,v=>{pt3=v;drawS3()});
@@ -1055,7 +1056,7 @@ function drawDuel(show){const o=fit($("#duelCv"),300),c5=o.c;grid(c5,o.W,o.H);co
 $("#duelRun").onclick=()=>{let ok=0;D.duel.pts.forEach((pp,i)=>{if((fwd(NETF,pp[0],pp[1])>.5?1:0)===D.duel.lab[i])ok++});const acc=ok/D.duel.pts.length,mid=fwd(NETF,.5,.5);
   $("#duelAcc").textContent=`${(acc*100).toFixed(1)}% (${ok}/200)`;$("#duelMid").textContent=f3(mid);$("#dRobo").textContent=`${(acc*100).toFixed(1)}%`;$("#dFly").textContent=`${(acc*100).toFixed(1)}%`;
   const robo=acc>=.95;$("#dRoboImg").src=SP[robo?"jup_happy":"jup_sweat"];$("#dFlyImg").src=SP[robo?"fly_surprise":"fly_proud"];
-  const v=$("#verdict");v.classList.add("on");v.innerHTML=`<b>박사의 판정 — ${robo?"주판봇 승":"초파리 승"}</b><br>새 점 200개의 정확도는 ${(acc*100).toFixed(1)}%로, 미리 정한 기준 95%를 ${robo?"넘었습니다":"넘지 못했습니다"}. 네 모서리 근처라면 이 신경망의 판정은 믿을 만합니다.<br>다만 가운데 (0.5, 0.5)에는 ${f3(mid)}라고 답합니다. 그곳은 정답이 정해지지 않은 곳이라, 이 숫자는 근거 없는 자신감입니다. <b>배운 곳 근처에서 잘 맞는 것과, 아무 데서나 믿을 만한 것은 다릅니다.</b>`;duelShown=true;drawDuel(true)};
+  const WIN=robo?"주판봇 승":"초파리 승",PASS=robo?"넘었습니다":"넘지 못했습니다";const v=$("#verdict");v.classList.add("on");v.innerHTML=`<b>박사의 판정 — ${WIN}</b><br>새 점 200개의 정확도는 ${(acc*100).toFixed(1)}%로, 미리 정한 기준 95%를 ${PASS}. 네 모서리 근처라면 이 신경망의 판정은 믿을 만합니다.<br>다만 가운데 (0.5, 0.5)에는 ${f3(mid)}라고 답합니다. 그곳은 정답이 정해지지 않은 곳이라, 이 숫자는 근거 없는 자신감입니다. <b>배운 곳 근처에서 잘 맞는 것과, 아무 데서나 믿을 만한 것은 다릅니다.</b>`;duelShown=true;drawDuel(true)};
 
 /* ---------- 퀴즈 ---------- */
 const QZ={q1:[{q:"곧은 선 하나로 XOR 점 4개를 가를 때 최고 성적은?",o:["4/4","3/4","2/4"],a:1,why:"파랑 점 둘이 서로 반대 대각선 끝에 있어서 한쪽에 모을 수 없습니다. 선을 잘 그어도 한 점은 반대편에 남아 3/4가 최고예요."},
@@ -1066,7 +1067,7 @@ const QZ={q1:[{q:"곧은 선 하나로 XOR 점 4개를 가를 때 최고 성적�
    {q:"숨은 뉴런 5(h = −0.9935)가 받는 몫이 거의 0인 까닭은?",o:["연결 숫자가 0이라서","h가 −1 근처로 꽉 차 tanh의 기울기 1 − h²가 0.013밖에 안 돼서","점 (1,1)을 안 봐서"],a:1,why:"꽉 찬 뉴런은 조금 움직여도 출력이 거의 안 변하므로, 기울기가 작고 책임도 작게 받습니다."}],
  q4:[{q:"[계산] 연결이 2.0이고 기울기가 0.5, 보폭이 1이면 한 걸음 뒤 연결은?",o:["2.5","1.5","0.5"],a:1,hint:"새 연결 = 옛 연결 − 보폭 × 기울기",why:"2.0 − 1 × 0.5 = 1.5. 기울기가 플러스면 값을 줄이는 쪽이 내리막입니다."},
    {q:"보폭(학습률)을 아주 크게 하면 생길 수 있는 일은?",o:["항상 더 빨리 정답에 간다","골짜기를 건너뛰어 튀어 나갈 수 있다","아무 변화 없다"],a:1,why:"④ 패널의 보폭 1.05처럼 걸음마다 더 멀리 튈 수 있고, 대시보드에서 보폭 20은 끝까지 한 점을 못 맞힙니다."}]};
-$$(".quiz").forEach(box=>{const qs=QZ[box.dataset.quiz]||[];qs.forEach(q=>{const d=document.createElement("div");d.className="qz";d.innerHTML=`<div class="qq">${q.q}</div><div class="opts">${q.o.map((o,i)=>`<button data-i="${i}">${o}</button>`).join("")}</div>${q.hint?`<div class="hint">힌트: ${q.hint}</div>`:""}<div class="why"></div>`;
+$$(".quiz").forEach(box=>{const qs=QZ[box.dataset.quiz]||[];qs.forEach(q=>{const d=document.createElement("div");d.className="qz";d.innerHTML=`<div class="qq">${q.q}</div><div class="opts">${q.o.map((o,i)=>`<button data-i="${i}">${o}</button>`).join("")}</div>${q.hint?'<div class="hint">'+HINT_W+q.hint+"</div>":""}<div class="why"></div>`;
   d.querySelector(".opts").onclick=e=>{const b=e.target.closest("button");if(!b)return;const i=+b.dataset.i;b.classList.add(i===q.a?"right":"wrong");if(i===q.a){d.querySelectorAll(".opts button")[q.a].classList.add("right");d.classList.add("done");d.querySelector(".why").innerHTML=`<b class="okc">맞아요.</b> ${q.why}`}else{d.classList.add("done");d.querySelector(".why").innerHTML=`<b class="ngc">다시 생각해 볼까요?</b> 여기서 한 번 멈춰도 괜찮아요. 다른 답도 눌러 보세요.`}};box.appendChild(d)})});
 
 /* ---------- 용어 ---------- */

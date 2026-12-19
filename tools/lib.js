@@ -119,7 +119,8 @@ function makePlayer(P,S,ALT,CODE){
 function btns(gid,vals,cur,fmt,on){const g=$(gid);vals.forEach(v=>{const b=document.createElement("button");b.className="bt";b.textContent=fmt(v);b.setAttribute("aria-pressed",String(v===cur));b.onclick=()=>{[...g.querySelectorAll("button")].forEach(x=>x.setAttribute("aria-pressed","false"));b.setAttribute("aria-pressed","true");on(v)};g.appendChild(b)})}
 
 /* ---------- 퀴즈 · 용어 · 진행 막대 ---------- */
-function initQuiz(QZ){$$(".quiz").forEach(box=>{(QZ[box.dataset.quiz]||[]).forEach(q=>{const d=document.createElement("div");d.className="qz";d.innerHTML=`<div class="qq">${q.q}</div><div class="opts">${q.o.map((o,i)=>`<button data-i="${i}">${o}</button>`).join("")}</div>${q.hint?`<div class="hint">힌트: ${q.hint}</div>`:""}<div class="why"></div>`;
+const HINT_W="힌트: ";
+function initQuiz(QZ){$$(".quiz").forEach(box=>{(QZ[box.dataset.quiz]||[]).forEach(q=>{const d=document.createElement("div");d.className="qz";d.innerHTML=`<div class="qq">${q.q}</div><div class="opts">${q.o.map((o,i)=>`<button data-i="${i}">${o}</button>`).join("")}</div>${q.hint?'<div class="hint">'+HINT_W+q.hint+"</div>":""}<div class="why"></div>`;
   d.querySelector(".opts").onclick=e=>{const b=e.target.closest("button");if(!b)return;const i=+b.dataset.i;b.classList.add(i===q.a?"right":"wrong");d.classList.add("done");
     d.querySelector(".why").innerHTML=i===q.a?`<b class="okc">맞아요.</b> ${q.why}`:`<b class="ngc">다시 생각해 볼까요?</b> 여기서 한 번 멈춰도 괜찮아요. 다른 답도 눌러 보세요.`};box.appendChild(d)})})}
 function initGloss(GL){const tip=$("#tip");
